@@ -1,0 +1,18 @@
+/* Medicine page container tweaks */
+.container {
+    width: 400px; /* slightly wider than patient page */
+}
+
+.card h4 {
+    color: #6a11cb;
+    margin-bottom: 5px;
+}
+
+.card ul {
+    list-style-type: none;
+    padding-left: 0;
+}
+
+.card li {
+    padding: 3px 0;
+}

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MedAlert | Add Medicines</title>
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/smedicine.css">
+</head>
+<body>
+
+<div class="container">
+    <h2>Add Medicines</h2>
+
+    <form id="medicineForm" action="http://127.0.0.1:5000/medicines" method="POST">
+
+        <input type="hidden" name="patient_id" id="patientId">
+
+        <label>Patient Name:</label>
+        <input type="text" id="patientName" readonly>
+
+        <label>Age:</label>
+        <input type="text" id="patientAge" readonly>
+
+        <!-- Number of medicines -->
+        <label>Number of Medicines:</label>
+        <input type="number" id="medCount" min="1" required>
+        <button type="button" onclick="generateMedicineFields()">Proceed</button>
+
+        <!-- Dynamic medicine fields -->
+        <div id="medicineFields"></div>
+
+        <button type="submit">Save Medicines</button>
+    </form>
+
+    <h3>Current Medicines</h3>
+    <div id="medicineList"></div>
+</div>
+
+<script>
+// 🔹 Load patient info from query parameters
+const params = new URLSearchParams(window.location.search);
+
+document.getElementById("patientName").value = params.get("name");
+document.getElementById("patientAge").value = params.get("age");
+document.getElementById("patientId").value = params.get("patient_id");
+
+const medicineFields = document.getElementById("medicineFields");
+const form = document.getElementById("medicineForm");
+const medicineListDiv = document.getElementById("medicineList");
+let medicines = []; // temporary storage
+
+// 🔹 Generate dynamic medicine fields
+function generateMedicineFields() {
+    const count = document.getElementById("medCount").value;
+    if (count <= 0) {
+        alert("Enter number of medicines");
+        return;
+    }
+
+    medicineFields.innerHTML = "";
+    for (let i = 1; i <= count; i++) {
+        medicineFields.innerHTML += `
+        <div class="card">
+            <h4>Medicine ${i}</h4>
+
+            <label>Medicine Name:</label>
+            <input type="text" name="medName" class="medName" placeholder="Paracetamol" required>
+
+            <label>Dosage:</label>
+            <input type="text" name="dosage" class="dosage" placeholder="1 tablet" required>
+
+            <label>Time:</label>
+            <input type="time" name="time" class="time" required>
+
+            <label>Frequency:</label>
+            <input type="text" name="frequency" class="frequency" placeholder="Once / Twice / Thrice" required>
+
+            <label>Stock Quantity:</label>
+            <input type="number" name="stock" class="stock" placeholder="10" required>
+        </div>
+        `;
+    }
+}
+
+// 🔹 Save medicines temporarily
+
+
+// 🔹 Display current medicines
+function displayMedicines() {
+    medicineListDiv.innerHTML = "";
+    medicines.forEach((med, index) => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `
+            <strong>Medicine ${index+1}</strong><br>
+            Name: ${med.name}<br>
+            Dosage: ${med.dosage}<br>
+            Time: ${med.time}<br>
+            Frequency: ${med.frequency}<br>
+            Stock: ${med.stock}
+        `;
+        medicineListDiv.appendChild(div);
+    });
+}
+</script>
+
+</body>
+</html>
