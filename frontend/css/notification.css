@@ -1,0 +1,98 @@
+/* notifications.css */
+.notif-list { display: flex; flex-direction: column; gap: 10px; }
+
+.notif-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--card);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+}
+.notif-item.unread {
+    background: rgba(56,189,248,0.04);
+    border-color: rgba(56,189,248,0.15);
+}
+.notif-item:hover { transform: translateX(4px); background: rgba(255,255,255,0.04); }
+
+.notif-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+.notif-icon.low_stock   { background: rgba(251,146,60,0.15); }
+.notif-icon.missed_dose { background: rgba(239,68,68,0.15);  }
+.notif-icon.reminder    { background: rgba(56,189,248,0.15);  }
+.notif-icon.success     { background: rgba(52,211,153,0.15);  }
+
+.notif-body { flex: 1; }
+.notif-body strong { font-size: 14px; font-weight: 700; display: block; margin-bottom: 3px; }
+.notif-body p { font-size: 13px; color: var(--text2); }
+
+.notif-time { font-size: 12px; color: var(--text3); white-space: nowrap; }
+
+.unread-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    position: absolute;
+    top: 16px; right: 16px;
+}
+
+/* ════════════════════════════════════════════
+   RESPONSIVE DESIGN — MOBILE FRIENDLY
+   ════════════════════════════════════════════ */
+
+@media (max-width: 768px) {
+    .notif-list { gap: 8px; }
+    
+    .notif-item {
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 12px;
+    }
+    
+    .notif-icon {
+        width: 40px;
+        height: 40px;
+        font-size: 18px;
+        border-radius: 10px;
+    }
+    
+    .notif-body strong { font-size: 13px; }
+    .notif-body p { font-size: 12px; }
+    
+    .notif-time { font-size: 11px; }
+    
+    .unread-dot {
+        width: 6px;
+        height: 6px;
+        top: 14px;
+        right: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .notif-item {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 12px 14px;
+    }
+    
+    .notif-body strong { font-size: 12px; }
+    .notif-body p { font-size: 11px; }
+    
+    .notif-time {
+        width: 100%;
+        text-align: left;
+        font-size: 10px;
+        margin-top: 4px;
+    }
+}

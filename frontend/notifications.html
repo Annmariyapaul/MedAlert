@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedAlert | Notifications</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/notification.css">
+</head>
+<body>
+<div class="app">
+    <div id="sidebar-root"></div>
+    <main class="main">
+        <header class="topbar">
+            <h2>Notifications</h2>
+            <div class="top-actions">
+                <button class="btn btn-ghost" onclick="markAllRead()">Mark All Read</button>
+            </div>
+        </header>
+
+        <div id="notifList" class="notif-list">
+            <div class="empty-state"><div class="empty-icon">🔔</div><p>Loading notifications...</p></div>
+        </div>
+    </main>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/toast.js"></script>
+<script>
+const API = "http://127.0.0.1:5000";
+let allNotifs = [];
+
+async function loadNotifications() {
+    try {
+        const res = await fetch(`${API}/notifications`, {
+    credentials: 'include'
+})
+        if (!res.ok) { console.error("Notifications auth failed"); throw new Error("Auth failed"); }
+        const d = await res.json();
+        allNotifs = d.notifications || [];
+        renderNotifs(allNotifs);
+    } catch (e) {
+        // Show mock notifications if server not available
+        allNotifs = [
+            { id: 1, type: "low_stock",   title: "Low Stock Alert",          message: "Paracetamol for John Smith has only 3 tablets left.",  time: "2 hours ago",  read: false },
+            { id: 2, type: "missed_dose", title: "Missed Dose",              message: "Mary Johnson missed her 8:00 AM Metformin dose.",       time: "4 hours ago",  read: false },
+            { id: 3, type: "reminder",    title: "Upcoming Reminder",        message: "Amlodipine for Raj Kumar is due in 30 minutes.",        time: "30 min ago",   read: true  },
+            { id: 4, type: "success",     title: "Dose Taken",               message: "Atorvastatin marked as taken for Sarah Lee.",           time: "1 hour ago",   read: true  },
+        ];
+        renderNotifs(allNotifs);
+    }
+}
+
+function renderNotifs(notifs) {
+    const el = document.getElementById("notifList");
+    if (!notifs.length) {
+        el.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div><p>You're all caught up!</p></div>`;
+        return;
+    }
+    el.innerHTML = notifs.map(n => `
+        <div class="notif-item ${n.read ? '' : 'unread'}" id="n-${n.id}" onclick="readNotif(${n.id})">
+            <div class="notif-icon ${n.type}">${iconFor(n.type)}</div>
+            <div class="notif-body">
+                <strong>${n.title}</strong>
+                <p>${n.message}</p>
+            </div>
+            <div class="notif-time">${n.time}</div>
+            ${!n.read ? '<div class="unread-dot"></div>' : ""}
+        </div>
+    `).join("");
+}
+
+function iconFor(type) {
+    return { low_stock:"⚠️", missed_dose:"❌", reminder:"⏰", success:"✅" }[type] || "🔔";
+}
+
+function readNotif(id) {
+    const n = allNotifs.find(x => x.id === id);
+    if (n) { n.read = true; renderNotifs(allNotifs); }
+}
+
+function markAllRead() {
+    allNotifs.forEach(n => n.read = true);
+    renderNotifs(allNotifs);
+    showToast("All notifications marked as read", "success");
+}
+
+loadNotifications();
+</script>
+</body>
+</html>

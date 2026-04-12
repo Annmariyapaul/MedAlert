@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedAlert | Patients</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/patient.css">
+</head>
+<body>
+<div class="app">
+    <div id="sidebar-root"></div>
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <h2>All Patients</h2>
+                <p class="page-sub" id="totalCount">Loading...</p>
+            </div>
+            <div class="top-actions">
+                <input type="text" placeholder=" Search by name, doctor..." class="search" oninput="filterTable(this.value)">
+                <button class="btn btn-primary" onclick="openModal('modalAddPatient')">+ Add Patient</button>
+            </div>
+        </header>
+
+        <div class="card" style="padding:0; overflow:hidden;">
+            <div class="table-wrap">
+                <table id="patientsTable">
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Age / Gender</th>
+                            <th>Blood</th>
+                            <th>Doctor</th>
+                            <th>Diagnosis</th>
+                            <th>Allergies</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patientsTbody">
+                        <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text2)">Loading patients...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- ADD PATIENT MODAL -->
+<div id="modalAddPatient" class="modal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>➕ Add New Patient</h2>
+            <span class="modal-close" onclick="closeModal('modalAddPatient')">✕</span>
+        </div>
+        <form id="patientForm">
+            <div class="form-grid">
+                <div class="form-group"><label>FULL NAME *</label><input type="text" name="patientName" placeholder="John Smith" required></div>
+                <div class="form-group"><label>AGE *</label><input type="number" name="age" placeholder="45" required min="0" max="150"></div>
+                <div class="form-group"><label>GENDER *</label>
+                    <select name="gender" required>
+                        <option value="">Select</option><option>Male</option><option>Female</option><option>Other</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>BLOOD GROUP</label>
+                    <select name="bloodGroup">
+                        <option value="">Unknown</option>
+                        <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                        <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>PHONE</label><input type="text" name="phone" placeholder="+91 98765 43210"></div>
+                <div class="form-group"><label>WARD / ROOM</label><input type="text" name="address" placeholder="Ward 5, Bed 12"></div>
+                <div class="form-group"><label>DOCTOR</label><input type="text" name="doctor" placeholder="Dr. Sarah Khan"></div>
+                <div class="form-group span-2"><label>DIAGNOSIS</label><input type="text" name="diagnosis" placeholder="e.g. Hypertension, Diabetes"></div>
+                <div class="form-group span-2"><label>ALLERGIES</label><input type="text" name="allergies" placeholder="e.g. Penicillin"></div>
+            </div>
+            <div style="margin-top:24px;display:flex;gap:12px;">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('modalAddPatient')" style="flex:1">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2">Save Patient</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- VIEW PATIENT MODAL -->
+<div id="modalViewPatient" class="modal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>👤 Patient Details</h2>
+            <span class="modal-close" onclick="closeModal('modalViewPatient')">✕</span>
+        </div>
+        <div id="patientDetailContent"></div>
+        <div style="margin-top:24px;display:flex;gap:12px;">
+            <button class="btn btn-ghost" onclick="closeModal('modalViewPatient')" style="flex:1">Close</button>
+            <a id="addMedBtn" href="#" class="btn btn-primary" style="flex:2;text-align:center;text-decoration:none;"> Add Medicines</a>
+        </div>
+    </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/toast.js"></script>
+<script>
+const API = "http://127.0.0.1:5000";
+let allPatients = [];
+
+async function loadPatients() {
+    try {
+        const res = await fetch(`${API}/patients`, {
+        credentials: 'include'
+        });
+        if (!res.ok) { console.error("Patients auth failed"); document.getElementById("patientsTbody").innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text2)">Unable to load patients. Please login again.</td></tr>`; return; }        
+        const d = await res.json();
+        allPatients = d.patients || [];
+        renderTable(allPatients);
+        document.getElementById("totalCount").textContent = `${allPatients.length} patient${allPatients.length !== 1 ? "s" : ""} registered`;
+    } catch (e) {
+        document.getElementById("patientsTbody").innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text2)">Could not load patients. Is the server running?</td></tr>`;
+    }
+}
+
+function renderTable(patients) {
+    const tbody = document.getElementById("patientsTbody");
+    if (!patients.length) {
+        tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👥</div><p>No patients found.</p></div></td></tr>`;
+        return;
+    }
+    tbody.innerHTML = patients.map(p => `
+        <tr>
+            <td><div style="display:flex;align-items:center;gap:10px;">
+                <div class="avatar">${p.name[0].toUpperCase()}</div>
+                <div><strong>${p.name}</strong><br><small style="color:var(--text2)">${p.phone || "—"}</small></div>
+            </div></td>
+            <td>${p.age} / ${p.gender}</td>
+            <td><span class="badge badge-info">${p.blood_group || "—"}</span></td>
+            <td>${p.doctor || "—"}</td>
+            <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${p.diagnosis || ''}">${p.diagnosis || "—"}</td>
+            <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${p.allergies || ''}">${p.allergies || "None"}</td>
+            <td>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn btn-ghost btn-sm" onclick="viewPatient(${p.patient_id})">👁 View</button>
+                    <a href="medicines.html?patient_id=${p.patient_id}&name=${encodeURIComponent(p.name)}&age=${p.age}" class="btn btn-primary btn-sm">View Medicines</a>
+                    <button class="btn btn-danger btn-sm" onclick="deletePatient(${p.patient_id}, '${p.name}')">🗑</button>
+                </div>
+            </td>
+        </tr>
+    `).join("");
+}
+
+function filterTable(q) {
+    if (!q) { renderTable(allPatients); return; }
+    const f = allPatients.filter(p =>
+        p.name.toLowerCase().includes(q.toLowerCase()) ||
+        (p.doctor || "").toLowerCase().includes(q.toLowerCase()) ||
+        (p.diagnosis || "").toLowerCase().includes(q.toLowerCase())
+    );
+    renderTable(f);
+}
+
+function viewPatient(id) {
+    const p = allPatients.find(x => x.patient_id === id);
+    if (!p) return;
+    document.getElementById("patientDetailContent").innerHTML = `
+        <div class="detail-grid">
+            <div class="detail-row"><span>Name</span><strong>${p.name}</strong></div>
+            <div class="detail-row"><span>Age</span><strong>${p.age}</strong></div>
+            <div class="detail-row"><span>Gender</span><strong>${p.gender}</strong></div>
+            <div class="detail-row"><span>Blood Group</span><strong>${p.blood_group || "—"}</strong></div>
+            <div class="detail-row"><span>Phone</span><strong>${p.phone || "—"}</strong></div>
+            <div class="detail-row"><span>Ward/Room</span><strong>${p.address || "—"}</strong></div>
+            <div class="detail-row"><span>Doctor</span><strong>${p.doctor || "—"}</strong></div>
+            <div class="detail-row span-2"><span>Diagnosis</span><strong>${p.diagnosis || "—"}</strong></div>
+            <div class="detail-row span-2"><span>Allergies</span><strong>${p.allergies || "None"}</strong></div>
+        </div>`;
+    document.getElementById("addMedBtn").href = `medicines.html?patient_id=${p.patient_id}&name=${encodeURIComponent(p.name)}&age=${p.age}`;
+    openModal("modalViewPatient");
+}
+
+async function deletePatient(id, name) {
+    if (!confirm(`Delete patient "${name}"? This will also remove all their medicines and reminders.`)) return;
+    try {
+        const res = await fetch(`${API}/patient/${id}`, { method: "DELETE" , credentials: 'include' });
+        if (!res.ok) { 
+            console.error("Patient delete auth failed"); 
+            showToast("Please login again", "error"); 
+            return; 
+        }
+        const d = await res.json();
+        if (d.status === "success") {
+            showToast(`Patient "${name}" deleted.`, "success");
+            loadPatients();
+        } else {
+            showToast(d.message || "Error deleting patient", "error");
+            console.error("Delete error:", d.message);
+        }
+    } catch (e) { 
+        showToast("Server error: " + e.message, "error");
+        console.error("Delete exception:", e);
+    }
+}
+
+function openModal(id)  { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+document.getElementById("patientForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const btn = this.querySelector("[type=submit]");
+    btn.textContent = "Saving..."; btn.disabled = true;
+    try {
+        const res = await fetch(`${API}/patient`, { method: "POST", body: new FormData(this), credentials: 'include' });
+        if (!res.ok) { console.error("Patient add auth failed"); showToast("Please login again", "error"); btn.textContent = "Save Patient"; btn.disabled = false; return; }
+        const d = await res.json();
+        if (d.status === "success") {
+            showToast("Patient added! 🎉", "success");
+            closeModal("modalAddPatient");
+            this.reset();
+            loadPatients();
+        } else showToast(d.message || "Error", "error");
+    } catch (e) { showToast("Server error", "error"); }
+    finally { btn.textContent = "Save Patient"; btn.disabled = false; }
+});
+
+loadPatients();
+</script>
+</body>
+</html>

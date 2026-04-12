@@ -1,0 +1,57 @@
+/* patients.css */
+.page-sub { font-size: 13px; color: var(--text2); margin-top: 3px; }
+.avatar {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px;
+    color: white;
+    flex-shrink: 0;
+}
+
+/* Patient detail modal */
+.detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.detail-row {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.detail-row.span-2 { grid-column: span 2; }
+.detail-row span:first-child { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text2); }
+.detail-row strong { font-size: 14px; }
+
+/* ════════════════════════════════════════════
+   RESPONSIVE DESIGN — MOBILE FRIENDLY
+   ════════════════════════════════════════════ */
+
+@media (max-width: 768px) {
+    .detail-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    
+    .detail-row.span-2 { grid-column: span 1; }
+    
+    .detail-row {
+        padding: 10px 12px;
+        border-radius: 8px;
+    }
+    
+    .detail-row strong { font-size: 13px; }
+    .detail-row span:first-child { font-size: 10px; }
+    
+    .avatar { width: 32px; height: 32px; font-size: 13px; }
+}
+
+@media (max-width: 480px) {
+    .avatar { width: 28px; height: 28px; font-size: 11px; }
+}

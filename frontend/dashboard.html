@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedAlert | Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/sdashboard.css">
+</head>
+<body>
+
+<div class="app">
+    <div id="sidebar-root"></div>
+
+    <main class="main">
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div>
+                <h2>Dashboard</h2>
+                <p class="page-subtitle" id="dateDisplay"></p>
+            </div>
+            <div class="top-actions">
+                <input type="text" placeholder=" Search patients..." class="search" oninput="searchPatients(this.value)">
+                <button class="btn btn-ghost" id="soundToggleBtn" title="Toggle sound notifications" onclick="toggleSound()" style="font-size: 18px;">🔔</button>
+                <button class="btn btn-primary" onclick="openAddPatient()">+ Add Patient</button>
+            </div>
+        </header>
+
+        <!-- GREETING -->
+        <div class="greeting-bar">
+            <div>
+                <h1 id="greetingText">Good morning! 👋</h1>
+                <p>Here's what's happening with your patients today.</p>
+            </div>
+            <div class="alert-chip" id="alertChip" style="display:none">
+                <span class="pulse-dot"></span>
+                <span id="alertText">0 reminders due</span>
+            </div>
+        </div>
+
+        <!-- STAT CARDS -->
+        <div class="stat-cards">
+            <div class="card glow-blue stat-card">
+                <div class="stat-icon blue">👥</div>
+                <div>
+                    <h2 id="patientsCount">—</h2>
+                    <p>Total Patients</p>
+                </div>
+                <div class="stat-trend" id="patientTrend"></div>
+            </div>
+            <div class="card glow-purple stat-card">
+                <div class="stat-icon purple">💊</div>
+                <div>
+                    <h2 id="medicinesCount">—</h2>
+                    <p>Active Medications</p>
+                </div>
+            </div>
+            <div class="card glow-green stat-card">
+                <div class="stat-icon green">⏰</div>
+                <div>
+                    <h2 id="remindersCount">—</h2>
+                    <p>Today's Reminders</p>
+                </div>
+            </div>
+            <div class="card glow-amber stat-card">
+                <div class="stat-icon amber">⚠️</div>
+                <div>
+                    <h2 id="lowStockCount">—</h2>
+                    <p>Low Stock Alerts</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTENT GRID -->
+        <div class="content-grid">
+
+            <!-- Recent Patients -->
+            <div class="card" style="grid-column: 1 / 3;">
+                <div class="section-header">
+                    <h3>Recent Patients</h3>
+                    <a href="patients.html" class="btn btn-ghost btn-sm">View All →</a>
+                </div>
+                <div class="table-wrap" style="margin-top:16px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Patient</th>
+                                <th>Age / Gender</th>
+                                <th>Doctor</th>
+                                <th>Diagnosis</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentPatientsTable">
+                            <tr><td colspan="6" class="empty-cell">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- My Medications -->
+            <div class="card">
+                <div class="section-header">
+                    <h3> My Medications</h3>
+                    <a href="my-medicines.html" class="btn btn-ghost btn-sm">View All →</a>
+                </div>
+                <div id="personalMedicinesList" style="margin-top:14px;">
+                    <div class="empty-state"><div class="empty-icon"> </div><p>Loading...</p></div>
+                </div>
+            </div>
+
+            <!-- Upcoming Reminders -->
+            <div class="card">
+                <div class="section-header">
+                    <h3>Upcoming Reminders</h3>
+                    <a href="reminders.html" class="btn btn-ghost btn-sm">View All →</a>
+                </div>
+                <div id="reminderList" style="margin-top:14px;">
+                    <div class="empty-state"><div class="empty-icon">⏰</div><p>Loading...</p></div>
+                </div>
+            </div>
+
+            <!-- Low Stock Alerts -->
+            <div class="card">
+                <div class="section-header">
+                    <h3>Low Stock Alerts</h3>
+                    <a href="medicines.html" class="btn btn-ghost btn-sm">Manage →</a>
+                </div>
+                <div id="lowStockList" style="margin-top:14px;">
+                    <div class="empty-state"><div class="empty-icon">💊</div><p>Loading...</p></div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<!-- ADD PATIENT MODAL -->
+<div id="modalAddPatient" class="modal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>➕ Add New Patient</h2>
+            <span class="modal-close" onclick="closeAddPatient()">✕</span>
+        </div>
+        <form id="patientForm">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>FULL NAME *</label>
+                    <input type="text" name="patientName" placeholder="Enter patient's name" required>
+                </div>
+                <div class="form-group">
+                    <label>AGE *</label>
+                    <input type="number" name="age" placeholder="Enter age" required min="0" max="150">
+                </div>
+                <div class="form-group">
+                    <label>GENDER *</label>
+                    <select name="gender" required>
+                        <option value="">Select Gender</option>
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>BLOOD GROUP</label>
+                    <select name="bloodGroup">
+                        <option value="">Unknown</option>
+                        <option>A+</option><option>A-</option>
+                        <option>B+</option><option>B-</option>
+                        <option>O+</option><option>O-</option>
+                        <option>AB+</option><option>AB-</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>PHONE</label>
+                    <input type="text" name="phone" placeholder="Enter phone number">
+                </div>
+                <div class="form-group">
+                    <label>HOME / WARD / ROOM</label>
+                    <input type="text" name="address" placeholder="Enter address details">
+                </div>
+                <div class="form-group">
+                    <label>DOCTOR</label>
+                    <input type="text" name="doctor" placeholder="Dr. Name or Department">
+                </div>
+                <div class="form-group span-2">
+                    <label>DISEASE/ DIAGNOSIS / CONDITION</label>
+                    <input type="text" name="diagnosis" placeholder="e.g. fever, cough etc...">
+                </div>
+                <div class="form-group span-2">
+                    <label>KNOWN ALLERGIES</label>
+                    <input type="text" name="allergies" placeholder="if any or enter 'None'">
+                </div>
+            </div>
+            <div style="margin-top:24px; display:flex; gap:12px;">
+                <button type="button" class="btn btn-ghost" onclick="closeAddPatient()" style="flex:1">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2">Save Patient</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MEDICINE COUNT MODAL -->
+<div id="modalMedicineCount" class="modal">
+    <div class="modal-box" style="max-width: 400px;">
+        <div class="modal-header">
+            <h2> Add Medicines</h2>
+            <span class="modal-close" onclick="closeMedicineCountModal()">✕</span>
+        </div>
+        <div style="padding: 24px;">
+            <p style="margin-bottom: 16px; color: var(--text2);">How many medicines do you want to add?</p>
+            <div class="form-group">
+                <input type="number" id="medicineCountInput" placeholder="e.g. 3" min="1" max="10" required>
+            </div>
+            <div style="display:flex; gap:12px; margin-top:24px;">
+                <button type="button" class="btn btn-ghost" onclick="closeMedicineCountModal()" style="flex:1">Skip</button>
+                <button type="button" class="btn btn-primary" onclick="proceedToMedicineForm()" style="flex:1">Next →</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MEDICINE DETAILS MODAL -->
+<div id="modalMedicineForm" class="modal">
+    <div class="modal-box" style="max-width: 600px; max-height: 80vh; overflow-y: auto;">
+        <div class="modal-header">
+            <h2> Medicine Details</h2>
+            <span class="modal-close" onclick="closeMedicineFormModal()">✕</span>
+        </div>
+        <form id="medicinesForm">
+            <div id="medicinesContainer"></div>
+            <div style="margin-top:24px; display:flex; gap:12px;">
+                <button type="button" class="btn btn-ghost" onclick="closeMedicineFormModal()" style="flex:1">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2">Save Medicines</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- LOW STOCK ALERT MODAL -->
+<div id="modalLowStock" class="modal">
+    <div class="modal-box" style="max-width: 500px;">
+        <div class="modal-header">
+            <h2>⚠️ Low Stock Alert</h2>
+            <span class="modal-close" onclick="closeLowStockModal()">✕</span>
+        </div>
+        <div style="padding: 20px;">
+            <p style="color: var(--text2); margin-bottom: 20px;">The following medicines are running low on stock:</p>
+            
+            <div id="lowStockAlertList" style="max-height: 300px; overflow-y: auto; margin-bottom: 20px;">
+                <!-- Low stock items will be populated here -->
+            </div>
+            
+            <div style="display:flex; gap:12px; flex-direction: column;">
+                <button type="button" class="btn btn-primary" onclick="navigateToMedicines()" style="width:100%">Manage Stock →</button>
+                <div style="display:flex; gap:12px;">
+                    <button type="button" class="btn btn-ghost" onclick="remindMeLater()" style="flex:1">Remind Later</button>
+                    <button type="button" class="btn btn-ghost" onclick="dontShowAgain()" style="flex:1">Don't Show Again</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/toast.js"></script>
+<script src="js/sound.js"></script>
+<script>
+const API = "http://127.0.0.1:5000";
+
+// ── Date & Greeting ──
+function initGreeting() {
+    const now = new Date();
+    const h = now.getHours();
+    const greet = h < 12 ? "Good morning! 👋" : h < 17 ? "Good afternoon! ☀️" : "Good evening! 🌙";
+    document.getElementById("greetingText").textContent = greet;
+    document.getElementById("dateDisplay").textContent = now.toLocaleDateString("en-IN", {
+        weekday: "long", year: "numeric", month: "long", day: "numeric"
+    });
+    updateSoundButtonIcon();
+}
+
+// ── Sound Toggle ──
+function toggleSound() {
+    const isMuted = soundManager.toggleMute();
+    updateSoundButtonIcon();
+    const msg = isMuted ? "Sound notifications disabled 🔇" : "Sound notifications enabled 🔔";
+    showToast(msg, "info");
+    if (!isMuted) soundManager.playSuccess();
+}
+
+function updateSoundButtonIcon() {
+    const btn = document.getElementById("soundToggleBtn");
+    const isMuted = !soundManager.isSoundEnabled();
+    btn.textContent = isMuted ? "🔇" : "🔔";
+    btn.style.opacity = isMuted ? "0.5" : "1";
+}
+
+// ── Load Dashboard ──
+async function loadDashboard() {
+    try {
+        const res = await fetch(`${API}/dashboard-data`, {
+            credentials: 'include'
+        });
+        if (!res.ok) {
+            console.error("Dashboard auth failed");
+            return;
+        }
+        const d = await res.json();
+
+        document.getElementById("patientsCount").textContent = d.patients ?? 0;
+        document.getElementById("medicinesCount").textContent = d.medicines ?? 0;
+        document.getElementById("remindersCount").textContent = d.reminders ?? 0;
+        document.getElementById("lowStockCount").textContent = d.low_stock ?? 0;
+
+        if (d.reminders > 0) {
+            const chip = document.getElementById("alertChip");
+            chip.style.display = "flex";
+            document.getElementById("alertText").textContent = `${d.reminders} reminder${d.reminders > 1 ? "s" : ""} due today`;
+        }
+    } catch (e) { 
+        console.error("Dashboard error:", e);
+    }
+}
+
+// ── Load Recent Patients ──
+async function loadRecentPatients() {
+    try {
+        const res = await fetch(`${API}/patients?limit=5`, {
+            credentials: 'include'
+        });
+        if (!res.ok) {
+            console.error("Patients auth failed");
+            document.getElementById("recentPatientsTable").innerHTML = `<tr><td colspan="6" class="empty-cell">Unable to load patients</td></tr>`;
+            return;
+        }
+        const d = await res.json();
+        const tbody = document.getElementById("recentPatientsTable");
+
+        if (!d.patients?.length) {
+            tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">👥</div><p>No patients yet. Add your first patient!</p></div></td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = d.patients.map(p => `
+            <tr>
+                <td><div class="patient-name-cell">
+                    <div class="avatar">${p.name[0].toUpperCase()}</div>
+                    <div><strong>${p.name}</strong><br><small style="color:var(--text2)">${p.phone || "—"}</small></div>
+                </div></td>
+                <td>${p.age} / ${p.gender}</td>
+                <td>${p.doctor || "—"}</td>
+                <td>${p.diagnosis || "—"}</td>
+                <td>
+                    <a href="medicines.html?patient_id=${p.patient_id}&name=${encodeURIComponent(p.name)}&age=${p.age}" class="btn btn-ghost btn-sm">Medicines Taken</a>
+                </td>
+            </tr>
+        `).join("");
+    } catch (e) { 
+        console.error("Patients error:", e);
+    }
+}
+
+// ── Load Upcoming Reminders ──
+async function loadReminders() {
+    try {
+        const res = await fetch(`${API}/reminders/today`, {
+            credentials: 'include'
+        });
+        if (!res.ok) {
+            console.error("Reminders auth failed");
+            return;
+        }
+        const d = await res.json();
+        const el = document.getElementById("reminderList");
+
+        if (!d.reminders?.length) {
+            el.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div><p>No reminders for today</p></div>`;
+            return;
+        }
+
+        // Store globally so background reminder checker can access
+        window.allReminders = d.reminders || [];
+
+        el.innerHTML = d.reminders.slice(0, 5).map(r => `
+            <div class="reminder-item ${r.is_taken ? 'taken' : ''}">
+                <div class="reminder-time">${r.time}</div>
+                <div class="reminder-info">
+                    <strong>${r.medicine_name}</strong>
+                    <span>${r.patient_name} · ${r.dosage}</span>
+                </div>
+                <button class="btn btn-sm ${r.is_taken ? 'btn-ghost' : 'btn-success'}"
+                    onclick="markTaken(${r.reminder_id}, this)" ${r.is_taken ? "disabled" : ""}>
+                    ${r.is_taken ? "✓ Done" : "Mark ✓"}
+                </button>
+            </div>
+        `).join("");
+    } catch (e) {
+        document.getElementById("reminderList").innerHTML = `<div class="empty-state"><div class="empty-icon">⏰</div><p>No reminders found</p></div>`;
+    }
+}
+
+// ── Load Low Stock ──
+async function loadLowStock() {
+    try {
+        const res = await fetch(`${API}/medicines/low-stock`, {
+            credentials: 'include'
+        });
+        if (!res.ok) {
+            console.error("Low stock auth failed");
+            return;
+        }
+        const d = await res.json();
+        const el = document.getElementById("lowStockList");
+
+        if (!d.medicines?.length) {
+            el.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div><p>All medicines well stocked</p></div>`;
+            return;
+        }
+
+        // Show alert popup if there are low stock items
+        if (d.medicines.length > 0) {
+            showLowStockAlert(d.medicines);
+        }
+
+        el.innerHTML = d.medicines.slice(0, 5).map(m => `
+            <div class="stock-item">
+                <div>
+                    <strong>${m.name}</strong>
+                    <span>${m.patient_name}</span>
+                </div>
+                <span class="badge badge-${m.stock <= 2 ? 'danger' : 'warning'}">${m.stock} left</span>
+            </div>
+        `).join("");
+    } catch (e) {
+        document.getElementById("lowStockList").innerHTML = `<div class="empty-state"><div class="empty-icon">💊</div><p>Stock info unavailable</p></div>`;
+    }
+}
+
+// ── Load Personal Medicines ──
+async function loadPersonalMedicines() {
+    try {
+        const res = await fetch(`${API}/my-medicines`, {
+            credentials: 'include'
+        });
+        if (!res.ok) {
+            console.error("Personal medicines auth failed");
+            return;
+        }
+        const d = await res.json();
+        const el = document.getElementById("personalMedicinesList");
+
+        if (!d.medicines?.length) {
+            el.innerHTML = `<div class="empty-state"><div class="empty-icon"></div><p>No personal medications</p></div>`;
+            return;
+        }
+
+        el.innerHTML = d.medicines.slice(0, 5).map(m => `
+            <div class="stock-item">
+                <div>
+                    <strong>${m.name}</strong>
+                    <span>${m.dosage || "—"} · ${m.frequency || "—"}</span>
+                </div>
+                <span class="badge badge-${m.stock <= 4 ? 'warning' : 'info'}">${m.stock} in stock</span>
+            </div>
+        `).join("");
+    } catch (e) {
+        document.getElementById("personalMedicinesList").innerHTML = `<div class="empty-state"><div class="empty-icon"> </div><p>No personal medications</p></div>`;
+    }
+}
+
+async function markTaken(id, btn) {
+    try {
+        const res = await fetch(`${API}/reminders/${id}/taken`, { 
+            method: "POST",
+            credentials: 'include'
+        });
+        const d = await res.json();
+        if (d.status === "success") {
+            btn.textContent = "✓ Done";
+            btn.disabled = true;
+            btn.classList.remove("btn-success");
+            btn.classList.add("btn-ghost");
+            btn.closest(".reminder-item").classList.add("taken");
+            soundManager.playSuccess();
+            showToast("Reminder marked as taken ✅", "success");
+        }
+    } catch (e) { showToast("Error updating reminder", "error"); }
+}
+
+// ── Modal ──
+function openAddPatient() { document.getElementById("modalAddPatient").classList.add("open"); }
+function closeAddPatient() { document.getElementById("modalAddPatient").classList.remove("open"); }
+
+function showMedicineCountModal() {
+    document.getElementById("modalMedicineCount").classList.add("open");
+    document.getElementById("medicineCountInput").value = "";
+    document.getElementById("medicineCountInput").focus();
+}
+
+function closeMedicineCountModal() {
+    document.getElementById("modalMedicineCount").classList.remove("open");
+
+    showToast("You can add medicines later from the patient's page.", "info");
+}
+
+function closeMedicineFormModal() {
+    document.getElementById("modalMedicineForm").classList.remove("open");
+}
+
+let currentLowStockMeds = []; // Store current medicines for button actions
+function showLowStockAlert(medicines) {
+    console.log('🔔 showLowStockAlert called - sessionStorage already shown?', sessionStorage.getItem('lowStockShown'));
+    
+    // Filter out medicines marked as "Don't show again"
+    const hiddenMeds = JSON.parse(localStorage.getItem('lowStockHidden') || '[]');
+    const filteredMeds = medicines.filter(m => !hiddenMeds.includes(m.medicine_id));
+    
+    // If no medicines to show after filtering, don't display alert
+    if (!filteredMeds.length) {
+        console.log('ℹ️ No low stock medicines after filtering');
+        return;
+    }
+    
+    // Check if alert already shown in this session (using sessionStorage)
+    if (sessionStorage.getItem('lowStockShown') === 'true') {
+        console.log('⏭️ Alert already shown this session, skipping');
+        return;
+    }
+    
+    currentLowStockMeds = filteredMeds;
+    
+    const alertList = document.getElementById("lowStockAlertList");
+    alertList.innerHTML = filteredMeds.map(m => `
+        <div style="background: var(--card-hover); border-left: 4px solid ${m.stock <= 2 ? '#ef4444' : '#f59e0b'}; padding: 12px; margin-bottom: 12px; border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong style="color: ${m.stock <= 2 ? '#ef4444' : '#f59e0b'}">${m.name}</strong>
+                    <div style="font-size: 12px; color: var(--text2); margin-top: 4px;">
+                        ${m.patient_name} · ${m.dosage || '—'}
+                    </div>
+                </div>
+                <span style="font-weight: 700; color: ${m.stock <= 2 ? '#ef4444' : '#f59e0b'};">${m.stock} LEFT</span>
+            </div>
+        </div>
+    `).join("");
+    
+    document.getElementById("modalLowStock").classList.add("open");
+    
+    // Mark as shown in this session
+    sessionStorage.setItem('lowStockShown', 'true');
+    console.log('✅ Low stock alert popup shown - no sound');
+}
+
+function closeLowStockModal() {
+    document.getElementById("modalLowStock").classList.remove("open");
+}
+
+function remindMeLater() {
+    // Just close the modal - session flag prevents re-showing in same session
+    closeLowStockModal();
+    showToast("Alert dismissed. You'll see this again on your next login.", "info");
+}
+
+function dontShowAgain() {
+    if (!currentLowStockMeds.length) return;
+    
+    // Get current hidden medicines list
+    const hiddenMeds = JSON.parse(localStorage.getItem('lowStockHidden') || '[]');
+    
+    // Add current medicines to hidden list
+    const newHidden = [...new Set([...hiddenMeds, ...currentLowStockMeds.map(m => m.medicine_id)])];
+    localStorage.setItem('lowStockHidden', JSON.stringify(newHidden));
+    
+    const count = currentLowStockMeds.length;
+    closeLowStockModal();
+    showToast(`${count} medicine(s) hidden from alerts. Reset in settings to restore.`, "info");
+    currentLowStockMeds = [];
+}
+
+function navigateToMedicines() {
+    closeLowStockModal();
+    window.location.href = "medicines.html";
+}
+
+function proceedToMedicineForm() {
+    const count = parseInt(document.getElementById("medicineCountInput").value);
+    if (isNaN(count) || count < 1 || count > 10) {
+        showToast("Enter a number between 1 and 10", "error");
+        return;
+    }
+    
+    closeMedicineCountModal();
+    generateMedicineForm(count);
+}
+
+function generateMedicineForm(count) {
+    const container = document.getElementById("medicinesContainer");
+    let html = `<input type="hidden" name="patient_id" value="${lastAddedPatientId}">`;
+    showToast("Adding medicines for new patient 🧑‍⚕️", "info");
+
+    
+    for (let i = 1; i <= count; i++) {
+        html += `
+        <div style="background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px;">
+            <h4 style="font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 12px;">Medicine ${i}</h4>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label>MEDICINE NAME *</label>
+                    <input type="text" name="medName" placeholder="e.g. Aspirin" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>DOSAGE</label>
+                    <input type="text" name="dosage" placeholder="e.g. 500mg">
+                </div>
+                
+                <div class="form-group">
+                    <label>FREQUENCY</label>
+                    <input type="text" name="frequency" placeholder="e.g. Twice daily">
+                </div>
+                
+                <div class="form-group">
+                    <label>TIME *</label>
+                    <input type="time" name="time" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>STOCK QUANTITY</label>
+                    <input type="number" name="stock" placeholder="e.g. 30" min="0">
+                </div>
+            </div>
+        </div>
+        `;
+    }
+    
+    container.innerHTML = html;
+    document.getElementById("modalMedicineForm").classList.add("open");
+}
+
+// ── Save Medicines ──
+document.getElementById("medicinesForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const btn = this.querySelector("[type=submit]");
+    btn.textContent = "Saving..."; btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API}/medicines`, { 
+            method: "POST", 
+            body: new FormData(this),
+            credentials: 'include'
+        });
+        const d = await res.json();
+        if (d.status === "success") {
+            showToast(`✅ ${d.inserted} medicine(s) added & reminders scheduled!`, "success");
+            closeMedicineFormModal();
+            loadDashboard();
+            loadReminders();
+            loadLowStock();
+            loadPersonalMedicines();
+        } else {
+            showToast(d.message || "Error adding medicines", "error");
+        }
+    } catch (e) {
+        showToast("Server error. Is the backend running?", "error");
+    } finally {
+        btn.textContent = "Save Medicines"; btn.disabled = false;
+    }
+});
+
+// ── Add Patient ──
+let lastAddedPatientId = null;
+
+document.getElementById("patientForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const btn = this.querySelector("[type=submit]");
+    btn.textContent = "Saving..."; btn.disabled = true;
+
+    try {
+        const res = await fetch(`${API}/patient`, { 
+            method: "POST", 
+            body: new FormData(this),
+            credentials: 'include'
+        });
+        const d = await res.json();
+        if (d.status === "success") {
+            lastAddedPatientId = d.patient_id;
+            showToast("Patient added successfully! 🎉", "success");
+            closeAddPatient();
+            this.reset();
+            loadDashboard();
+            loadRecentPatients();
+            loadPersonalMedicines();
+            
+            // Smooth transition to medicine flow
+            setTimeout(() => {
+                showMedicineCountModal();
+            }, 400);
+        } else {
+            showToast(d.message || "Error adding patient", "error");
+        }
+    } catch (e) {
+        showToast("Server error. Is the backend running?", "error");
+    } finally {
+        btn.textContent = "Save Patient"; btn.disabled = false;
+    }
+});
+
+// ── Search ──
+function searchPatients(q) {
+    if (!q) { loadRecentPatients(); return; }
+    const rows = document.querySelectorAll("#recentPatientsTable tr");
+    rows.forEach(r => {
+        r.style.display = r.textContent.toLowerCase().includes(q.toLowerCase()) ? "" : "none";
+    });
+}
+
+// ── Real-time Reminder System ──
+let shownReminders = new Set(); // Track which reminders already notified
+
+// Request browser notification permission
+function requestNotificationPermission() {
+    if (!('Notification' in window)) {
+        console.log('Browser notifications not supported');
+        return;
+    }
+    
+    if (Notification.permission === 'granted') {
+        console.log('✅ Notifications already enabled');
+        return;
+    }
+    
+    if (Notification.permission === 'denied') {
+        console.log('❌ Notifications were blocked');
+        return;
+    }
+    
+    // Request permission (status is 'default')
+    console.log('📋 Requesting notification permission...');
+    Notification.requestPermission().then(permission => {
+        console.log('🔔 Permission result:', permission);
+        if (permission === 'granted') {
+            console.log('✅ Notifications enabled!');
+        }
+    }).catch(e => {
+        console.error('Permission request error:', e);
+    });
+}
+
+// Check if any reminders are due RIGHT NOW
+function checkRemindersDue() {
+    if (!('Notification' in window)) {
+        console.log('❌ Browser notifications not supported');
+        return;
+    }
+    
+    if (Notification.permission !== 'granted') {
+        console.log('⚠️ Notification permission not granted. Permission status:', Notification.permission);
+        return;
+    }
+    
+    const now = new Date();
+    const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    console.log('⏰ Checking reminders at', currentTime);
+    
+    if (!window.allReminders || window.allReminders.length === 0) {
+        console.log('📭 No reminders loaded');
+        return;
+    }
+    
+    console.log(`📋 Checking ${window.allReminders.length} reminders:`, window.allReminders.map(r => `${r.medicine_name} @ ${r.time}`));
+    
+    window.allReminders.forEach(reminder => {
+        // Only notify for pending (untaken) reminders
+        if (reminder.is_taken) {
+            console.log(`⏭️ ${reminder.medicine_name} - already taken, skipping`);
+            return;
+        }
+        
+        // Only notify within 1 minute window of scheduled time
+        const reminderTime = reminder.time;
+        console.log(`⏱️ ${reminder.medicine_name}: scheduled ${reminderTime}, now ${currentTime}, match: ${reminderTime === currentTime}`);
+        
+        if (reminderTime !== currentTime) return;
+        
+        // Skip if already notified in this session
+        const reminderId = `${reminder.reminder_id}_${new Date().toLocaleDateString()}`;
+        if (shownReminders.has(reminderId)) {
+            console.log(`✅ ${reminder.medicine_name} - already notified in this session`);
+            return;
+        }
+        
+        // Show system notification
+        try {
+            console.log(`🔔 Showing notification for ${reminder.medicine_name}`);
+            new Notification(`💊 Time to take ${reminder.medicine_name}!`, {
+                body: `${reminder.dosage} for ${reminder.patient_name}\n${reminder.frequency || 'As scheduled'}`,
+                icon: '💊',
+                tag: `reminder-${reminder.reminder_id}`,
+                requireInteraction: true
+            });
+            
+            // Mark as notified
+            shownReminders.add(reminderId);
+            
+            // Also play success sound if enabled
+            if (soundManager.isSoundEnabled()) {
+                console.log('🔊 Playing notification sound');
+                soundManager.playSuccess();
+            } else {
+                console.log('🔇 Sound disabled');
+            }
+        } catch (e) {
+            console.error('❌ Notification error:', e);
+        }
+    });
+}
+
+// Start background reminder checker
+setInterval(checkRemindersDue, 30000);
+// Refresh reminders list every 5 minutes to catch any new reminders
+setInterval(() => { loadReminders(); }, 5 * 60 * 1000);
+requestNotificationPermission();
+
+// ── Init ──
+initGreeting();
+loadDashboard();
+loadRecentPatients();
+loadReminders();
+loadLowStock();
+loadPersonalMedicines();
+</script>
+</body>
+</html>

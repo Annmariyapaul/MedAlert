@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Medicines — MedAlert</title>
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/medicine.css">
+</head>
+<body>
+<div class="app-layout">
+    <aside id="sidebar-root"></aside>
+    <main>
+        <header class="topbar">
+            <div>
+                <h2> My Medicines</h2>
+                <p class="page-sub">Your Personal Medication Schedule</p>
+            </div>
+            <div class="top-actions">
+                <input type="text" placeholder=" Search medicines..." class="search" oninput="searchMeds(this.value)">
+                <button class="btn btn-primary" onclick="openModal('modalAddMed')">+ Add Medicine</button>
+            </div>
+        </header>
+
+        <div class="card" style="padding:0; overflow:hidden;">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Dosage</th>
+                            <th>Time</th>
+                            <th>Frequency</th>
+                            <th>Stock</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="medsTbody">
+                        <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text2)">Loading your medicines...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- ADD/EDIT MEDICINE MODAL -->
+<div id="modalAddMed" class="modal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2> Add Medicine</h2>
+            <span class="modal-close" onclick="closeModal('modalAddMed')">✕</span>
+        </div>
+        <form id="medForm">
+            <div class="form-grid">
+                <div class="form-group span-2">
+                    <label>MEDICINE NAME *</label>
+                    <input type="text" name="medName" placeholder="e.g. Aspirin, Vitamin D" required>
+                </div>
+                <div class="form-group">
+                    <label>DOSAGE</label>
+                    <input type="text" name="dosage" placeholder="e.g. 500 mg, 1 tablet">
+                </div>
+                <div class="form-group">
+                    <label>TIME</label>
+                    <input type="time" name="time">
+                </div>
+                <div class="form-group">
+                    <label>FREQUENCY</label>
+                    <select name="frequency">
+                        <option value="">Select frequency</option>
+                        <option>Once daily</option>
+                        <option>Twice daily</option>
+                        <option>Thrice daily</option>
+                        <option>As needed</option>
+                        <option>Alternate days</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>STOCK QUANTITY</label>
+                    <input type="number" name="stock" placeholder="e.g. 30" min="0">
+                </div>
+            </div>
+            <div style="margin-top:24px; display:flex; gap:12px;">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('modalAddMed')" style="flex:1">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2">Save Medicine</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/toast.js"></script>
+<script>
+const API = "http://127.0.0.1:5000";
+let allMeds = [];
+
+// ── Load Personal Medicines ──
+async function loadMedicines() {
+    try {
+        const res = await fetch(`${API}/my-medicines`, {
+            credentials: 'include'
+        });
+        if (!res.ok) {
+            console.error("My Medicines auth failed");
+            document.getElementById("medsTbody").innerHTML = `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text2)">Unable to load medicines. Please login again.</td></tr>`;
+            return;
+        }
+        const d = await res.json();
+        allMeds = d.medicines || [];
+        renderMeds(allMeds);
+    } catch (e) {
+        console.error("Medicines error:", e);
+        document.getElementById("medsTbody").innerHTML = `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text2)">Could not load medicines.</td></tr>`;
+    }
+}
+
+function renderMeds(meds) {
+    const tbody = document.getElementById("medsTbody");
+    if (!meds.length) {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon"></div><p>No medicines yet. Add your first medicine!</p></div></td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = meds.map(m => `
+        <tr>
+            <td><strong>${m.name}</strong></td>
+            <td>${m.dosage || "—"}</td>
+            <td>${m.time || "—"}</td>
+            <td>${m.frequency || "—"}</td>
+            <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <strong>${m.stock}</strong>
+                    <button class="btn btn-ghost btn-sm" onclick="updateStock(${m.medicine_id}, ${m.stock})">✏️</button>
+                </div>
+            </td>
+            <td>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn btn-danger btn-sm" onclick="deleteMed(${m.medicine_id}, '${m.name}')">🗑</button>
+                </div>
+            </td>
+        </tr>
+    `).join("");
+}
+
+function searchMeds(q) {
+    if (!q) { renderMeds(allMeds); return; }
+    renderMeds(allMeds.filter(m => m.name.toLowerCase().includes(q.toLowerCase())));
+}
+
+async function updateStock(id, current) {
+    const val = prompt(`Update stock for this medicine (current: ${current}):`, current);
+    if (val === null || isNaN(val)) return;
+    try {
+        const res = await fetch(`${API}/my-medicines/${id}/stock`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ stock: parseInt(val) }),
+            credentials: 'include'
+        });
+        if (!res.ok) { console.error("Stock update auth failed"); showToast("Please login again", "error"); return; }
+        const d = await res.json();
+        if (d.status === "success") { showToast("Stock updated ✅", "success"); loadMedicines(); }
+        else showToast(d.message || "Error", "error");
+    } catch (e) { showToast("Server error", "error"); }
+}
+
+async function deleteMed(id, name) {
+    if (!confirm(`Remove "${name}"?`)) return;
+    try {
+        const res = await fetch(`${API}/my-medicines/${id}`, {
+            method: "DELETE",
+            credentials: 'include'
+        });
+        if (!res.ok) { console.error("Medicine delete auth failed"); showToast("Please login again", "error"); return; }
+        const d = await res.json();
+        if (d.status === "success") { showToast(`"${name}" removed`, "success"); loadMedicines(); }
+        else showToast(d.message || "Error", "error");
+    } catch (e) { showToast("Server error", "error"); }
+}
+
+document.getElementById("medForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const btn = this.querySelector("[type=submit]");
+    btn.textContent = "Saving..."; btn.disabled = true;
+    try {
+        const res = await fetch(`${API}/my-medicines`, { 
+            method: "POST", 
+            body: new FormData(this), 
+            credentials: 'include' 
+        });
+        if (!res.ok) { console.error("Medicine add auth failed"); showToast("Please login again", "error"); btn.textContent = "Save Medicine"; btn.disabled = false; return; }
+        const d = await res.json();
+        if (d.status === "success") {
+            showToast("Medicine added! ", "success");
+            closeModal("modalAddMed");
+            this.reset();
+            loadMedicines();
+        } else showToast(d.message || "Error", "error");
+    } catch (e) { showToast("Server error", "error"); }
+    finally { btn.textContent = "Save Medicine"; btn.disabled = false; }
+});
+
+function openModal(id)  { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+loadMedicines();
+</script>
+</body>
+</html>

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedAlert | Reminders</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/reminder.css">
+</head>
+<body>
+<div class="app">
+    <div id="sidebar-root"></div>
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <h2>Reminders</h2>
+                <p class="page-sub" id="todayDate"></p>
+            </div>
+            <div class="top-actions">
+                <select class="search" style="width:160px;" onchange="filterReminders(this.value)">
+                    <option value="">All Reminders</option>
+                    <option value="pending">Pending</option>
+                    <option value="taken">Taken</option>
+                </select>
+                <button class="btn btn-ghost" id="soundToggleBtn" title="Toggle sound notifications" onclick="toggleSound()" style="font-size: 18px;">🔔</button>
+                <button class="btn btn-ghost" id="notifyPermBtn" title="Enable browser notifications" onclick="requestNotificationPermission()" style="font-size: 18px;">🔕 Enable Notifications</button>
+            </div>
+        </header>
+
+        <!-- Progress Bar -->
+        <div class="progress-card card">
+            <div class="progress-info">
+                <div>
+                    <h3>Today's Adherence</h3>
+                    <p id="progressText">Loading...</p>
+                </div>
+                <div class="progress-pct" id="progressPct">—</div>
+            </div>
+            <div class="progress-bar-wrap">
+                <div class="progress-bar" id="progressBar" style="width:0%"></div>
+            </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="timeline-grid" id="timelineGrid">
+            <div class="empty-state"><div class="empty-icon">⏰</div><p>Loading reminders...</p></div>
+        </div>
+    </main>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/toast.js"></script>
+<script src="js/sound.js"></script>
+<script>
+const API = "http://127.0.0.1:5000";
+let allReminders = [];
+
+document.getElementById("todayDate").textContent = new Date().toLocaleDateString("en-IN", {
+    weekday: "long", year: "numeric", month: "long", day: "numeric"
+});
+
+// ── Sound Toggle ──
+function toggleSound() {
+    const isMuted = soundManager.toggleMute();
+    updateSoundButtonIcon();
+    const msg = isMuted ? "Sound notifications disabled 🔇" : "Sound notifications enabled 🔔";
+    showToast(msg, "info");
+    if (!isMuted) soundManager.playSuccess();
+}
+
+function updateSoundButtonIcon() {
+    const btn = document.getElementById("soundToggleBtn");
+    const isMuted = !soundManager.isSoundEnabled();
+    btn.textContent = isMuted ? "🔇" : "🔔";
+    btn.style.opacity = isMuted ? "0.5" : "1";
+}
+
+async function loadReminders() {
+    try {
+        const res = await fetch(`${API}/reminders/today`, {
+    credentials: 'include'
+})
+        if (!res.ok) { console.error("Reminders auth failed"); document.getElementById("timelineGrid").innerHTML = `<div class="empty-state"><div class="empty-icon">⏰</div><p>Unable to load reminders. Please login again.</p></div>`; return; }
+        const d = await res.json();
+        allReminders = d.reminders || [];
+        
+        updateProgress();
+        renderTimeline(allReminders);
+    } catch (e) {
+        document.getElementById("timelineGrid").innerHTML = `<div class="empty-state"><div class="empty-icon">⏰</div><p>Could not load reminders. Is the server running?</p></div>`;
+    }
+}
+
+function updateProgress() {
+    const total  = allReminders.length;
+    const taken  = allReminders.filter(r => r.is_taken).length;
+    const pct    = total ? Math.round((taken / total) * 100) : 0;
+    document.getElementById("progressText").textContent = `${taken} of ${total} doses taken`;
+    document.getElementById("progressPct").textContent  = `${pct}%`;
+    document.getElementById("progressBar").style.width  = `${pct}%`;
+    document.getElementById("progressBar").style.background =
+        pct >= 80 ? "linear-gradient(90deg,#34d399,#059669)" :
+        pct >= 50 ? "linear-gradient(90deg,#f59e0b,#d97706)" :
+                    "linear-gradient(90deg,#ef4444,#dc2626)";
+}
+
+function renderTimeline(reminders) {
+    const grid = document.getElementById("timelineGrid");
+    if (!reminders.length) {
+        grid.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div><p>No reminders for today!</p></div>`;
+        return;
+    }
+    const sorted = [...reminders].sort((a,b) => a.time.localeCompare(b.time));
+    grid.innerHTML = sorted.map(r => `
+        <div class="reminder-card ${r.is_taken ? 'taken' : 'pending'}" id="rc-${r.reminder_id}">
+            <div class="rc-time">${formatTime(r.time)}</div>
+            <div class="rc-body">
+                <div class="rc-med">${r.medicine_name}</div>
+                <div class="rc-patient">${r.patient_name}</div>
+                <div class="rc-dosage">📌 ${r.dosage} · ${r.frequency || ""}</div>
+            </div>
+            <div class="rc-action">
+                ${r.is_taken
+                    ? `<span class="badge badge-success">✓ Taken</span>`
+                    : `<button class="btn btn-success btn-sm" onclick="markTaken(${r.reminder_id})">Mark as Taken</button>`
+                }
+            </div>
+        </div>
+    `).join("");
+}
+
+function filterReminders(filter) {
+    if (!filter) renderTimeline(allReminders);
+    else if (filter === "taken")   renderTimeline(allReminders.filter(r =>  r.is_taken));
+    else if (filter === "pending") renderTimeline(allReminders.filter(r => !r.is_taken));
+}
+
+async function markTaken(id) {
+    try {
+        const res = await fetch(`${API}/reminders/${id}/taken`, { method: "POST", credentials: 'include' });
+        if (!res.ok) { console.error("Reminder update auth failed"); showToast("Please login again", "error"); return; }
+        const d = await res.json();
+        if (d.status === "success") {
+            soundManager.playSuccess();
+            showToast("Dose marked as taken ✅", "success");
+            loadReminders();
+        } else showToast(d.message || "Error", "error");
+    } catch (e) { showToast("Server error", "error"); }
+}
+
+function formatTime(t) {
+    if (!t) return "—";
+    const [h, m] = t.split(":");
+    const hr = parseInt(h);
+    return `${hr > 12 ? hr - 12 : hr || 12}:${m} ${hr >= 12 ? "PM" : "AM"}`;
+}
+
+// ── Real-time Reminder System ──
+let shownReminders = new Set(); // Track which reminders already notified
+
+// Request browser notification permission
+function requestNotificationPermission() {
+    if (!('Notification' in window)) {
+        showToast('Browser notifications not supported', 'error');
+        return;
+    }
+    
+    if (Notification.permission === 'granted') {
+        showToast('Notifications already enabled ✅', 'success');
+        updateNotifyButton();
+        return;
+    }
+    
+    if (Notification.permission === 'denied') {
+        showToast('Notifications were blocked. Please enable in browser settings.', 'error');
+        return;
+    }
+    
+    // Request permission (status is 'default')
+    Notification.requestPermission().then(permission => {
+        if (permission === 'granted') {
+            showToast('Notifications enabled! 🔔', 'success');
+            // Play a test notification
+            try {
+                new Notification('MedAlert', {
+                    body: 'Notifications are now enabled. You will receive reminders at scheduled times.',
+                    icon: '💊'
+                });
+            } catch (e) {
+                console.error('Test notification error:', e);
+            }
+        } else {
+            showToast('Notifications were denied', 'error');
+        }
+        updateNotifyButton();
+    }).catch(e => {
+        console.error('Permission request error:', e);
+        showToast('Could not request notification permission', 'error');
+    });
+}
+
+function updateNotifyButton() {
+    const btn = document.getElementById('notifyPermBtn');
+    if (!btn) return;
+    
+    if (!('Notification' in window)) {
+        btn.style.display = 'none';
+        return;
+    }
+    
+    if (Notification.permission === 'granted') {
+        btn.textContent = '✅ Notifications enabled';
+        btn.style.opacity = '1';
+        btn.disabled = true;
+    } else {
+        btn.textContent = '🔕 Enable Notifications';
+        btn.style.opacity = '0.7';
+        btn.disabled = false;
+    }
+}
+
+// Check if any reminders are due RIGHT NOW
+function checkRemindersDue() {
+    if (!('Notification' in window)) {
+        console.log('❌ Browser notifications not supported');
+        return;
+    }
+    
+    if (Notification.permission !== 'granted') {
+        console.log('⚠️ Notification permission not granted. Permission status:', Notification.permission);
+        return;
+    }
+    
+    const now = new Date();
+    const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    console.log('⏰ Checking reminders at', currentTime);
+    
+    if (!allReminders || allReminders.length === 0) {
+        console.log('📭 No reminders loaded');
+        return;
+    }
+    
+    console.log(`📋 Checking ${allReminders.length} reminders:`, allReminders.map(r => `${r.medicine_name} @ ${r.time}`));
+    
+    allReminders.forEach(reminder => {
+        // Only notify for pending (untaken) reminders
+        if (reminder.is_taken) {
+            console.log(`⏭️ ${reminder.medicine_name} - already taken, skipping`);
+            return;
+        }
+        
+        // Only notify within 1 minute window of scheduled time
+        const reminderTime = reminder.time;
+        console.log(`⏱️ ${reminder.medicine_name}: scheduled ${reminderTime}, now ${currentTime}, match: ${reminderTime === currentTime}`);
+        
+        if (reminderTime !== currentTime) return;
+        
+        // Skip if already notified in this session
+        const reminderId = `${reminder.reminder_id}_${new Date().toLocaleDateString()}`;
+        if (shownReminders.has(reminderId)) {
+            console.log(`✅ ${reminder.medicine_name} - already notified in this session`);
+            return;
+        }
+        
+        // Show system notification
+        try {
+            console.log(`🔔 Showing notification for ${reminder.medicine_name}`);
+            new Notification(`💊 Time to take ${reminder.medicine_name}!`, {
+                body: `${reminder.dosage} for ${reminder.patient_name}\n${reminder.frequency || 'As scheduled'}`,
+                icon: '💊',
+                tag: `reminder-${reminder.reminder_id}`,
+                requireInteraction: true  // Keep notification until user closes
+            });
+            
+            // Mark as notified
+            shownReminders.add(reminderId);
+            
+            // Also play success sound if enabled
+            if (soundManager.isSoundEnabled()) {
+                console.log('🔊 Playing notification sound');
+                soundManager.playSuccess();
+            } else {
+                console.log('🔇 Sound disabled');
+            }
+        } catch (e) {
+            console.error('❌ Notification error:', e);
+        }
+    });
+}
+
+// Start background reminder checker (runs every 30 seconds)
+setInterval(checkRemindersDue, 30000);
+
+// Also check immediately on page load
+requestNotificationPermission();
+checkRemindersDue();
+
+updateSoundButtonIcon();
+updateNotifyButton();
+loadReminders();
+</script>
+</body>
+</html>

@@ -1,29 +1,301 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <title>
-            MedAlert | Login
-        </title>
-        <link rel="stylesheet" href="css/theme.css">
-        <link rel ="stylesheet" href="css/slogin.css">
-    </head>
-    <body>
-        <div class="login-container">
-            <h2>MedAlert Login</h2>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedAlert | Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/slogin.css">
+</head>
+<body>
 
-            <form>
-                <label>Username</label>
-                <input type="text" placeholder="Enter username">
+<div class="login-page">
 
-                <label>Password</label>
-                <input type="password" placeholder="enter password">
-
-                <button type="button" onclick="window.location.href='patient.html'">Login</button>
-
-            </form>
+    <!-- Left panel -->
+    <div class="login-left">
+        <div class="brand">
+            <div class="brand-icon">💊</div>
+            <span class="brand-name">MedAlert</span>
         </div>
-    </body>
+        <div class="left-content">
+            <h1>Medication<br>Management<br>Simplified.</h1>
+            <p>Track medications, schedule reminders, and<br>never miss a dose again.</p>
+        
+    
+        </div>
+    </div>
+
+    <!-- Right panel -->
+    <div class="login-right">
+        <div class="auth-card">
+            <!-- Login Form -->
+            <div id="loginForm">
+                <h2>Welcome back</h2>
+                <p class="subtitle">Sign in to your dashboard</p>
+
+                <div class="form-group" style="margin-top:28px;">
+                    <label>USERNAME</label>
+                    <input type="text" id="username" placeholder="Enter username" autocomplete="off">
+                </div>
+
+                <div class="form-group" style="margin-top:16px;">
+                    <label>PASSWORD</label>
+                    <div class="pass-wrap">
+                        <input type="password" id="password" placeholder="Enter password">
+                        <span class="eye" onclick="togglePass()">👁</span>
+                    </div>
+                </div>
+
+                <div class="remember-row">
+                    <label class="check-label">
+                        <input type="checkbox" id="remember">
+                        <span>Remember me</span>
+                    </label>
+                    <a href="#">Forgot password?</a>
+                </div>
+
+                <button class="btn btn-primary login-btn" onclick="handleLogin()">
+                    Sign In →
+                </button>
+
+                <div id="loginError" class="login-error" style="display:none;"></div>
+
+                <p class="register-link">Don't have an account? <a href="#" onclick="toggleForm(event)">Create one</a></p>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" style="display:none;">
+                <h2>Join MedAlert</h2>
+                <p class="subtitle">Create an account</p>
+
+                <div class="form-group" style="margin-top:28px;">
+                    <label>USERNAME</label>
+                    <input type="text" id="reg-username" placeholder="Choose a username">
+                </div>
+
+                <div class="form-group" style="margin-top:16px;">
+                    <label>EMAIL</label>
+                    <input type="email" id="reg-email" placeholder="Enter your email">
+                </div>
+
+                <div class="form-group" style="margin-top:16px;">
+                    <label>PASSWORD</label>
+                    <div class="pass-wrap">
+                        <input type="password" id="reg-password" placeholder="Enter password (min 6 chars)">
+                        <span class="eye" onclick="toggleRegPass()">👁</span>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top:16px;">
+                    <label>CONFIRM PASSWORD</label>
+                    <div class="pass-wrap">
+                        <input type="password" id="reg-confirm" placeholder="Confirm password">
+                        <span class="eye" onclick="toggleRegConfirm()">👁</span>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary login-btn" onclick="handleRegister()" style="margin-top:20px;">
+                    Create Account →
+                </button>
+
+                <div id="registerError" class="login-error" style="display:none;"></div>
+
+                <p class="register-link">Already have an account? <a href="#" onclick="toggleForm(event)">Sign in</a></p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// Toggle password visibility
+function togglePass() {
+    const p = document.getElementById("password");
+    p.type = p.type === "password" ? "text" : "password";
+}
+
+function toggleRegPass() {
+    const p = document.getElementById("reg-password");
+    p.type = p.type === "password" ? "text" : "password";
+}
+
+function toggleRegConfirm() {
+    const p = document.getElementById("reg-confirm");
+    p.type = p.type === "password" ? "text" : "password";
+}
+
+// Toggle between login and register forms
+function toggleForm(e) {
+    e.preventDefault();
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
+    
+    if (loginForm.style.display === "none") {
+        loginForm.style.display = "block";
+        registerForm.style.display = "none";
+        // Clear errors
+        document.getElementById("loginError").style.display = "none";
+        document.getElementById("registerError").style.display = "none";
+    } else {
+        loginForm.style.display = "none";
+        registerForm.style.display = "block";
+        // Clear errors
+        document.getElementById("loginError").style.display = "none";
+        document.getElementById("registerError").style.display = "none";
+    }
+}
+
+// Handle login
+async function handleLogin() {
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const errEl = document.getElementById("loginError");
+
+    if (!username || !password) {
+        errEl.textContent = "⚠ Please enter username and password.";
+        errEl.style.display = "block";
+        return;
+    }
+
+    const btn = document.querySelector("#loginForm .login-btn");
+    btn.textContent = "Signing in...";
+    btn.disabled = true;
+
+    try {
+        const res = await fetch("http://127.0.0.1:5000/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password }),
+            credentials: 'include'  // ✓ Send HTTP-only cookies with request
+        });
+        if (!res.ok) { throw new Error(`Server error: ${res.status}`); }
+        const data = await res.json();
+
+        if (data.status === "success") {
+            // ✓ User authenticated successfully
+            // Clear session-specific flags for fresh login
+            sessionStorage.clear();
+            // Reset hidden medicines list so alerts can show again
+            localStorage.removeItem('lowStockHidden');
+            // Note: Use HTTP-only cookies from backend instead of localStorage
+            // Backend should set secure session cookie on login
+            window.location.href = "dashboard.html";
+        } else {
+            errEl.textContent = "❌ " + (data.message || "Invalid credentials");
+            errEl.style.display = "block";
+            btn.textContent = "Sign In →";
+            btn.disabled = false;
+        }
+    } catch (e) {
+        console.error("Login error:", e);
+        errEl.textContent = "❌ Connection error. Please try again.";
+        errEl.style.display = "block";
+        btn.textContent = "Sign In →";
+        btn.disabled = false;
+    }
+}
+
+// Handle registration
+async function handleRegister() {
+    const username = document.getElementById("reg-username").value.trim();
+    const email = document.getElementById("reg-email").value.trim();
+    const password = document.getElementById("reg-password").value.trim();
+    const confirm = document.getElementById("reg-confirm").value.trim();
+    const errEl = document.getElementById("registerError");
+
+    // Validation
+    if (!username) {
+        errEl.textContent = "⚠ Username is required.";
+        errEl.style.display = "block";
+        return;
+    }
+    if (username.length < 3) {
+        errEl.textContent = "⚠ Username must be at least 3 characters.";
+        errEl.style.display = "block";
+        return;
+    }
+    if (!email || !email.includes("@")) {
+        errEl.textContent = "⚠ Valid email is required.";
+        errEl.style.display = "block";
+        return;
+    }
+    if (!password) {
+        errEl.textContent = "⚠ Password is required.";
+        errEl.style.display = "block";
+        return;
+    }
+    if (password.length < 6) {
+        errEl.textContent = "⚠ Password must be at least 6 characters.";
+        errEl.style.display = "block";
+        return;
+    }
+    if (password !== confirm) {
+        errEl.textContent = "⚠ Passwords do not match.";
+        errEl.style.display = "block";
+        return;
+    }
+
+    const btn = document.querySelector("#registerForm .login-btn");
+    btn.textContent = "Creating Account...";
+    btn.disabled = true;
+
+    try {
+        const res = await fetch("http://127.0.0.1:5000/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, email, password })
+        });
+        if (!res.ok) { throw new Error(`Server error: ${res.status}`); }
+        const data = await res.json();
+
+        if (data.status === "success") {
+            errEl.style.display = "none";
+            // Show success and auto-switch to login
+            const successMsg = document.createElement("div");
+            successMsg.className = "login-error";
+            successMsg.style.backgroundColor = "#4caf50";
+            successMsg.style.color = "white";
+            successMsg.textContent = "✓ Account created! Switching to login...";
+            document.getElementById("registerForm").appendChild(successMsg);
+            
+            setTimeout(() => {
+                document.getElementById("registerForm").style.display = "none";
+                document.getElementById("loginForm").style.display = "block";
+                document.getElementById("username").value = username;
+                document.getElementById("password").value = "";
+                successMsg.remove();
+            }, 2000);
+        } else {
+            errEl.textContent = "❌ " + (data.message || "Registration failed");
+            errEl.style.display = "block";
+            btn.textContent = "Create Account →";
+            btn.disabled = false;
+        }
+    } catch (e) {
+        console.error("Register error:", e);
+        errEl.textContent = "❌ Connection error. Please try again.";
+        errEl.style.display = "block";
+        btn.textContent = "Create Account →";
+        btn.disabled = false;
+    }
+}
+
+// Enter key for login form
+document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("password").addEventListener("keypress", (e) => {
+        if (e.key === "Enter" && document.getElementById("loginForm").style.display !== "none") {
+            handleLogin();
+        }
+    });
+    
+    document.getElementById("reg-confirm").addEventListener("keypress", (e) => {
+        if (e.key === "Enter" && document.getElementById("registerForm").style.display !== "none") {
+            handleRegister();
+        }
+    });
+});
+</script>
+
+</body>
 </html>
-
-
-

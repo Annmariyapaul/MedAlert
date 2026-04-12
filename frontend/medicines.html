@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedAlert | Medicines</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/medicine.css">
+</head>
+<body>
+<div class="app">
+    <div id="sidebar-root"></div>
+    <main class="main">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div>
+                <h2 id="pageTitle">Medicines</h2>
+                <p class="page-sub" id="pageSubtitle">Loading...</p>
+            </div>
+            <div class="top-actions">
+                <a href="patients.html" class="btn btn-ghost">← Back to Patients</a>
+                <button class="btn btn-primary" onclick="openModal('modalAddMed')" id="addMedBtn" style="display:none">+ Add Medicine</button>
+            </div>
+        </header>
+
+        <!-- PATIENT BANNER (shown when coming from a patient) -->
+        <div id="patientBanner" class="patient-banner" style="display:none;">
+            <div class="banner-avatar" id="bannerAvatar"></div>
+            <div class="banner-info">
+                <h3 id="bannerName"></h3>
+                <p id="bannerDetails"></p>
+            </div>
+            <div id="bannerStats" class="banner-stats"></div>
+        </div>
+
+        <!-- MEDICINES TABLE -->
+        <div class="card" style="padding:0;overflow:hidden;margin-top:20px;">
+            <div class="card-head">
+                <h3>Medicine Schedule</h3>
+                <input type="text" placeholder=" Search medicines..." class="search" style="width:200px;" oninput="filterMeds(this.value)">
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Patient</th>
+                            <th>Dosage</th>
+                            <th>Time</th>
+                            <th>Frequency</th>
+                            <th>Stock</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="medsTbody">
+                        <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text2)">Loading medicines...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- ADD MEDICINE MODAL -->
+<div id="modalAddMed" class="modal">
+    <div class="modal-box" style="max-width:520px;">
+        <div class="modal-header">
+            <h2> Add Medicine</h2>
+            <span class="modal-close" onclick="closeModal('modalAddMed')">✕</span>
+        </div>
+        <form id="medForm">
+            <input type="hidden" name="patient_id" id="hiddenPatientId">
+            <div class="form-grid">
+                <div class="form-group span-2">
+                    <label>MEDICINE NAME *</label>
+                    <input type="text" name="medName" placeholder="e.g. Paracetamol 500mg" required>
+                </div>
+                <div class="form-group">
+                    <label>DOSAGE *</label>
+                    <input type="text" name="dosage" placeholder="e.g. 1 tablet" required>
+                </div>
+                <div class="form-group">
+                    <label>TIME *</label>
+                    <input type="time" name="time" required>
+                </div>
+                <div class="form-group">
+                    <label>FREQUENCY *</label>
+                    <select name="frequency" required>
+                        <option value="">Select frequency</option>
+                        <option>Once daily</option>
+                        <option>Twice daily</option>
+                        <option>Three times daily</option>
+                        <option>Four times daily</option>
+                        <option>Every 6 hours</option>
+                        <option>Every 8 hours</option>
+                        <option>Every 12 hours</option>
+                        <option>As needed (PRN)</option>
+                        <option>Weekly</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>STOCK QUANTITY *</label>
+                    <input type="number" name="stock" placeholder="e.g. 30" min="0" required>
+                </div>
+                <div class="form-group span-2">
+                    <label>NOTES</label>
+                    <input type="text" name="notes" placeholder="e.g. Take after food, with water">
+                </div>
+            </div>
+            <div style="margin-top:24px;display:flex;gap:12px;">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('modalAddMed')" style="flex:1">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2">Add Medicine</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- LOW STOCK ALERT MODAL -->
+<div id="modalLowStock" class="modal">
+    <div class="modal-box" style="max-width: 500px;">
+        <div class="modal-header">
+            <h2>⚠️ Low Stock Alert</h2>
+            <span class="modal-close" onclick="closeLowStockModal()">✕</span>
+        </div>
+        <div style="padding: 20px;">
+            <p style="color: var(--text2); margin-bottom: 20px;">The following medicines are running low on stock:</p>
+            
+            <div id="lowStockAlertList" style="max-height: 300px; overflow-y: auto; margin-bottom: 20px;">
+                <!-- Low stock items will be populated here -->
+            </div>
+            
+            <div style="display:flex; gap:12px; flex-direction: column;">
+                <button type="button" class="btn btn-primary" onclick="closeLowStockModal()" style="width:100%">Okay, Got it</button>
+                <div style="display:flex; gap:12px;">
+                    <button type="button" class="btn btn-ghost" onclick="remindMeLater()" style="flex:1">Remind Later</button>
+                    <button type="button" class="btn btn-ghost" onclick="dontShowAgain()" style="flex:1">Don't Show Again</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="js/sidebar.js"></script>
+<script src="js/toast.js"></script>
+<script src="js/sound.js"></script>
+<script>
+const API = "http://127.0.0.1:5000";
+const params = new URLSearchParams(window.location.search);
+const patientId = params.get("patient_id");
+const patientName = params.get("name");
+const patientAge = params.get("age");
+
+let allMeds = [];
+
+function init() {
+    if (patientId) {
+        document.getElementById("pageTitle").textContent = "Medicines";
+        document.getElementById("pageSubtitle").textContent = `Managing medications for ${patientName}`;
+        document.getElementById("hiddenPatientId").value = patientId;
+        document.getElementById("addMedBtn").style.display = "flex";
+
+        // Show banner
+        const banner = document.getElementById("patientBanner");
+        banner.style.display = "flex";
+        document.getElementById("bannerAvatar").textContent = patientName[0].toUpperCase();
+        document.getElementById("bannerName").textContent = patientName;
+        document.getElementById("bannerDetails").textContent = `Age: ${patientAge || "—"}`;
+    } else {
+        document.getElementById("pageSubtitle").textContent = "All medicines across patients";
+        document.getElementById("addMedBtn").style.display = "none";
+    }
+    loadMedicines();
+}
+
+async function loadMedicines() {
+    try {
+        const url = patientId ? `${API}/medicines?patient_id=${patientId}` : `${API}/medicines`;
+        const res = await fetch(url, {
+    credentials: 'include'
+});
+        if (!res.ok) {
+            console.error("Medicines auth failed");
+            document.getElementById("medsTbody").innerHTML = `<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text2)">Unable to load medicines. Please login again.</td></tr>`;
+            return;
+        }
+        const d = await res.json();
+        allMeds = d.medicines || [];
+        renderMeds(allMeds);
+        
+        // Check and show low stock alert
+        const lowStockMeds = allMeds.filter(m => m.stock <= 4);
+        if (lowStockMeds.length > 0 && !patientId) {
+            // Only show popup when not viewing a specific patient (to avoid repetition)
+            showLowStockAlert(lowStockMeds);
+        }
+
+        if (patientId) {
+            const stats = document.getElementById("bannerStats");
+            const lowStock = allMeds.filter(m => m.stock <= 5).length;
+            stats.innerHTML = `
+                <div class="b-stat"><span>${allMeds.length}</span><small>Medicines</small></div>
+                ${lowStock > 0 ? `<div class="b-stat warn"><span>${lowStock}</span><small>Low Stock</small></div>` : ""}
+            `;
+        }
+    } catch (e) {
+        document.getElementById("medsTbody").innerHTML = `<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text2)">Could not load medicines.</td></tr>`;
+    }
+}
+
+function renderMeds(meds) {
+    const tbody = document.getElementById("medsTbody");
+    if (!meds.length) {
+        tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">💊</div><p>No medicines found. Add one!</p></div></td></tr>`;
+        return;
+    }
+    tbody.innerHTML = meds.map(m => `
+        <tr>
+            <td><div class="med-name-cell">
+                
+                <div><strong>${m.name}</strong>${m.notes ? `<br><small style="color:var(--text2)">${m.notes}</small>` : ""}</div>
+            </div></td>
+            <td>${m.patient_name || patientName || "—"}</td>
+            <td><span class="badge badge-info">${m.dosage}</span></td>
+            <td><span class="time-chip">${formatTime(m.time)}</span></td>
+            <td>${m.frequency}</td>
+            <td><span class="badge badge-${m.stock <= 2 ? 'danger' : m.stock <= 5 ? 'warning' : 'success'}">${m.stock} left</span></td>
+            <td>
+                <div style="display:flex;gap:6px;">
+                    <button class="btn btn-ghost btn-sm" onclick="updateStock(${m.medicine_id}, ${m.stock})">📦 Stock</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteMed(${m.medicine_id}, '${m.name}')">🗑</button>
+                </div>
+            </td>
+        </tr>
+    `).join("");
+}
+
+function formatTime(t) {
+    if (!t) return "—";
+    const [h, m] = t.split(":");
+    const hr = parseInt(h);
+    return `${hr > 12 ? hr - 12 : hr || 12}:${m} ${hr >= 12 ? "PM" : "AM"}`;
+}
+
+function filterMeds(q) {
+    if (!q) { renderMeds(allMeds); return; }
+    renderMeds(allMeds.filter(m => m.name.toLowerCase().includes(q.toLowerCase())));
+}
+
+async function updateStock(id, current) {
+    const val = prompt(`Update stock for this medicine (current: ${current}):`, current);
+    if (val === null || isNaN(val)) return;
+    try {
+        const res = await fetch(`${API}/medicines/${id}/stock`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ stock: parseInt(val) }),
+    credentials: 'include'
+        });
+        if (!res.ok) { console.error("Stock update auth failed"); showToast("Please login again", "error"); return; }
+        const d = await res.json();
+        if (d.status === "success") { showToast("Stock updated ✅", "success"); loadMedicines(); }
+        else showToast(d.message || "Error", "error");
+    } catch (e) { showToast("Server error", "error"); }
+}
+
+async function deleteMed(id, name) {
+    if (!confirm(`Remove "${name}"?`)) return;
+    try {
+        const res = await fetch(`${API}/medicines/${id}`, {
+            method: "DELETE",
+            credentials: 'include'
+         });
+        if (!res.ok) { console.error("Medicine delete auth failed"); showToast("Please login again", "error"); return; }
+        const d = await res.json();
+        if (d.status === "success") { showToast(`"${name}" removed`, "success"); loadMedicines(); }
+        else showToast(d.message || "Error", "error");
+    } catch (e) { showToast("Server error", "error"); }
+}
+
+document.getElementById("medForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const btn = this.querySelector("[type=submit]");
+    btn.textContent = "Saving..."; btn.disabled = true;
+    try {
+        const res = await fetch(`${API}/medicines`, { method: "POST", body: new FormData(this), credentials: 'include' });
+        if (!res.ok) { console.error("Medicine add auth failed"); showToast("Please login again", "error"); btn.textContent = "Add Medicine"; btn.disabled = false; return; }
+        const d = await res.json();
+        if (d.status === "success") {
+            showToast("Medicine added! 💊", "success");
+            closeModal("modalAddMed");
+            this.reset();
+            document.getElementById("hiddenPatientId").value = patientId;
+            loadMedicines();
+        } else showToast(d.message || "Error", "error");
+    } catch (e) { showToast("Server error", "error"); }
+    finally { btn.textContent = "Add Medicine"; btn.disabled = false; }
+});
+
+function openModal(id)  { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+let currentLowStockMeds = []; // Store current medicines for button actions
+
+function showLowStockAlert(medicines) {
+    console.log('🔔 showLowStockAlert called - sessionStorage already shown?', sessionStorage.getItem('lowStockShown'));
+    
+    // Filter out medicines marked as "Don't show again"
+    const hiddenMeds = JSON.parse(localStorage.getItem('lowStockHidden') || '[]');
+    const filteredMeds = medicines.filter(m => !hiddenMeds.includes(m.medicine_id));
+    
+    // If no medicines to show after filtering, don't display alert
+    if (!filteredMeds.length) {
+        console.log('ℹ️ No low stock medicines after filtering');
+        return;
+    }
+    
+    // Check if alert already shown in this session (using sessionStorage)
+    if (sessionStorage.getItem('lowStockShown') === 'true') {
+        console.log('⏭️ Alert already shown this session, skipping');
+        return;
+    }
+    
+    currentLowStockMeds = filteredMeds;
+    
+    const alertList = document.getElementById("lowStockAlertList");
+    alertList.innerHTML = filteredMeds.map(m => `
+        <div style="background: var(--card-hover); border-left: 4px solid ${m.stock <= 2 ? '#ef4444' : '#f59e0b'}; padding: 12px; margin-bottom: 12px; border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong style="color: ${m.stock <= 2 ? '#ef4444' : '#f59e0b'}">${m.name}</strong>
+                    <div style="font-size: 12px; color: var(--text2); margin-top: 4px;">
+                        ${m.patient_name || patientName || '—'} · ${m.dosage || '—'}
+                    </div>
+                </div>
+                <span style="font-weight: 700; color: ${m.stock <= 2 ? '#ef4444' : '#f59e0b'};">${m.stock} LEFT</span>
+            </div>
+        </div>
+    `).join("");
+    
+    document.getElementById("modalLowStock").classList.add("open");
+    
+    // Mark as shown in this session
+    sessionStorage.setItem('lowStockShown', 'true');
+    console.log('✅ Low stock alert popup shown - no sound');
+}
+
+function closeLowStockModal() {
+    document.getElementById("modalLowStock").classList.remove("open");
+}
+
+function remindMeLater() {
+    // Just close the modal - session flag prevents re-showing in same session
+    closeLowStockModal();
+    showToast("Alert dismissed. You'll see this again on your next login.", "info");
+}
+
+function dontShowAgain() {
+    if (!currentLowStockMeds.length) return;
+    
+    // Get current hidden medicines list
+    const hiddenMeds = JSON.parse(localStorage.getItem('lowStockHidden') || '[]');
+    
+    // Add current medicines to hidden list
+    const newHidden = [...new Set([...hiddenMeds, ...currentLowStockMeds.map(m => m.medicine_id)])];
+    localStorage.setItem('lowStockHidden', JSON.stringify(newHidden));
+    
+    const count = currentLowStockMeds.length;
+    closeLowStockModal();
+    showToast(`${count} medicine(s) hidden from alerts. Reset in settings to restore.`, "info");
+    currentLowStockMeds = [];
+}
+
+init();
+</script>
+</body>
+</html>

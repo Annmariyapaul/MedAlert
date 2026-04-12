@@ -1,0 +1,153 @@
+/* reminders.css */
+.page-sub { font-size: 13px; color: var(--text2); margin-top: 3px; }
+
+/* Progress card */
+.progress-card {
+    margin-bottom: 24px;
+    padding: 22px 28px;
+}
+.progress-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+.progress-info h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.progress-info p  { font-size: 13px; color: var(--text2); }
+.progress-pct {
+    font-family: 'Roboto', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.progress-bar-wrap {
+    height: 8px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 99px;
+    overflow: hidden;
+}
+.progress-bar {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.8s ease;
+}
+
+/* Timeline grid */
+.timeline-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.reminder-card {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: var(--card);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 22px;
+    transition: all 0.2s;
+}
+.reminder-card.pending {
+    border-left: 3px solid var(--accent);
+}
+.reminder-card.taken {
+    opacity: 0.5;
+    border-left: 3px solid var(--success);
+}
+.reminder-card:hover { transform: translateX(4px); }
+
+.rc-time {
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-family: 'Roboto', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+    min-width: 80px;
+    text-align: center;
+}
+
+.rc-body { flex: 1; }
+.rc-med     { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+.rc-patient { font-size: 13px; color: var(--accent2); margin-bottom: 4px; }
+.rc-dosage  { font-size: 12px; color: var(--text2); }
+
+.rc-action { flex-shrink: 0; }
+
+/* ════════════════════════════════════════════
+   RESPONSIVE DESIGN — MOBILE FRIENDLY
+   ════════════════════════════════════════════ */
+
+@media (max-width: 768px) {
+    .progress-card {
+        margin-bottom: 18px;
+        padding: 16px 20px;
+    }
+    
+    .progress-info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .progress-info h3 { font-size: 15px; }
+    .progress-info p { font-size: 12px; }
+    
+    .progress-pct { font-size: 24px; }
+    
+    .reminder-card {
+        gap: 14px;
+        padding: 14px 16px;
+        border-radius: 12px;
+    }
+    
+    .rc-time {
+        padding: 8px 10px;
+        font-size: 13px;
+        min-width: 70px;
+        border-radius: 8px;
+    }
+    
+    .rc-med { font-size: 14px; }
+    .rc-patient { font-size: 12px; }
+    .rc-dosage { font-size: 11px; }
+}
+
+@media (max-width: 480px) {
+    .reminder-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 14px;
+    }
+    
+    .rc-time {
+        width: 100%;
+        text-align: left;
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+    
+    .rc-med { font-size: 13px; }
+    
+    .rc-action {
+        width: 100%;
+        display: flex;
+        gap: 6px;
+    }
+    
+    .rc-action button {
+        flex: 1;
+        padding: 8px;
+        font-size: 11px;
+    }
+}

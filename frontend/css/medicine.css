@@ -1,0 +1,123 @@
+/* medicines.css */
+.page-sub { font-size: 13px; color: var(--text2); margin-top: 3px; }
+
+/* Patient banner */
+.patient-banner {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: linear-gradient(135deg, rgba(56,189,248,0.07), rgba(129,140,248,0.05));
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 20px 28px;
+}
+.banner-avatar {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Roboto', sans-serif;
+    font-size: 24px; font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+}
+.banner-info { flex: 1; }
+.banner-info h3 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.banner-info p  { font-size: 13px; color: var(--text2); }
+
+.banner-stats { display: flex; gap: 20px; }
+.b-stat { text-align: center; }
+.b-stat span { font-family: 'Roboto', sans-serif; font-size: 22px; font-weight: 700; display: block; color: var(--accent); }
+.b-stat.warn span { color: var(--warning); }
+.b-stat small { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.8px; }
+
+/* Card header */
+.card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+}
+.card-head h3 { font-size: 16px; font-weight: 700; }
+
+/* Med name cell */
+.med-name-cell { display: flex; align-items: center; gap: 10px; }
+.med-icon {
+    width: 36px; height: 36px;
+    background: rgba(129,140,248,0.15);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+/* Time chip */
+.time-chip {
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.2);
+    color: var(--accent);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ════════════════════════════════════════════
+   RESPONSIVE DESIGN — MOBILE FRIENDLY
+   ════════════════════════════════════════════ */
+
+@media (max-width: 768px) {
+    .patient-banner {
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px 20px;
+        border-radius: 12px;
+    }
+    
+    .banner-avatar {
+        width: 48px;
+        height: 48px;
+        font-size: 20px;
+        border-radius: 12px;
+    }
+    
+    .banner-info h3 { font-size: 16px; }
+    .banner-info p { font-size: 12px; }
+    
+    .banner-stats {
+        gap: 16px;
+        width: 100%;
+        justify-content: space-around;
+    }
+    
+    .b-stat span { font-size: 18px; }
+    .b-stat small { font-size: 10px; }
+    
+    .card-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 14px 16px;
+    }
+    
+    .card-head h3 { font-size: 14px; }
+    
+    .med-name-cell { gap: 8px; }
+    .med-icon { width: 32px; height: 32px; font-size: 16px; }
+    
+    .time-chip {
+        padding: 2px 8px;
+        font-size: 11px;
+        border-radius: 6px;
+    }
+}
+
+@media (max-width: 480px) {
+    .patient-banner { gap: 12px; padding: 12px 16px; }
+    
+    .banner-avatar { width: 40px; height: 40px; font-size: 18px; }
+    
+    .banner-stats { gap: 12px; }
+    .b-stat span { font-size: 16px; }
+}
