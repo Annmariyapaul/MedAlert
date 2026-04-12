@@ -88,18 +88,51 @@
                 </div>
                 <div class="form-group">
                     <label>FREQUENCY *</label>
-                    <select name="frequency" required>
+                    <select name="frequency" id="frequencySelect" required onchange="updatePatternUI()">
                         <option value="">Select frequency</option>
-                        <option>Once daily</option>
-                        <option>Twice daily</option>
-                        <option>Three times daily</option>
-                        <option>Four times daily</option>
-                        <option>Every 6 hours</option>
-                        <option>Every 8 hours</option>
-                        <option>Every 12 hours</option>
-                        <option>As needed (PRN)</option>
-                        <option>Weekly</option>
+                        <optgroup label="Daily">
+                            <option>Once daily</option>
+                            <option>Twice daily</option>
+                            <option>Thrice daily</option>
+                            <option>Every 6 hours</option>
+                            <option>Every 8 hours</option>
+                            <option>Every 12 hours</option>
+                        </optgroup>
+                        <optgroup label="Interval">
+                            <option>Alternate days</option>
+                            <option>Every 3 days</option>
+                            <option>Every 7 days</option>
+                        </optgroup>
+                        <optgroup label="Weekly">
+                            <option>Weekly on Monday</option>
+                            <option>Weekly on Tuesday</option>
+                            <option>Weekly on Wednesday</option>
+                            <option>Weekly on Thursday</option>
+                            <option>Weekly on Friday</option>
+                            <option>Weekly on Saturday</option>
+                            <option>Weekly on Sunday</option>
+                        </optgroup>
+                        <optgroup label="Custom">
+                            <option>Custom schedule</option>
+                        </optgroup>
+                        <optgroup label="Other">
+                            <option>As needed (PRN)</option>
+                        </optgroup>
                     </select>
+                </div>
+                
+                <!-- Custom pattern UI (hidden by default) -->
+                <div id="customPatternUI" style="display: none; grid-column: 1/-1;">
+                    <label>📅 SELECT DAYS</label>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                        <label><input type="checkbox" name="pattern_day" value="Monday"> Monday</label>
+                        <label><input type="checkbox" name="pattern_day" value="Tuesday"> Tuesday</label>
+                        <label><input type="checkbox" name="pattern_day" value="Wednesday"> Wednesday</label>
+                        <label><input type="checkbox" name="pattern_day" value="Thursday"> Thursday</label>
+                        <label><input type="checkbox" name="pattern_day" value="Friday"> Friday</label>
+                        <label><input type="checkbox" name="pattern_day" value="Saturday"> Saturday</label>
+                        <label style="grid-column: 1/2;"><input type="checkbox" name="pattern_day" value="Sunday"> Sunday</label>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>STOCK QUANTITY *</label>
@@ -143,11 +176,13 @@
     </div>
 </div>
 
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
 <script src="js/sidebar.js"></script>
 <script src="js/toast.js"></script>
 <script src="js/sound.js"></script>
 <script>
-const API = "http://127.0.0.1:5000";
+const API = API_URL;
 const params = new URLSearchParams(window.location.search);
 const patientId = params.get("patient_id");
 const patientName = params.get("name");
@@ -182,13 +217,14 @@ async function loadMedicines() {
     credentials: 'include'
 });
         if (!res.ok) {
-            console.error("Medicines auth failed");
+            console.error("Medicines failed", res.status);
+            showToast("Failed to load medicines. Please login again.", "error");
             document.getElementById("medsTbody").innerHTML = `<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text2)">Unable to load medicines. Please login again.</td></tr>`;
             return;
         }
         const d = await res.json();
         allMeds = d.medicines || [];
-        renderMeds(allMeds);
+        renderMeds(allMeds, true);  // Call with sanitize=true
         
         // Check and show low stock alert
         const lowStockMeds = allMeds.filter(m => m.stock <= 4);
@@ -206,7 +242,9 @@ async function loadMedicines() {
             `;
         }
     } catch (e) {
-        document.getElementById("medsTbody").innerHTML = `<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text2)">Could not load medicines.</td></tr>`;
+        console.error("Medicines load error:", e);
+        showToast("Could not load medicines. Please check your connection.", "error");
+        document.getElementById("medsTbody").innerHTML = `<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text2)">Could not load medicines. Please check your connection.</td></tr>`;
     }
 }
 
@@ -219,8 +257,7 @@ function renderMeds(meds) {
     tbody.innerHTML = meds.map(m => `
         <tr>
             <td><div class="med-name-cell">
-                
-                <div><strong>${m.name}</strong>${m.notes ? `<br><small style="color:var(--text2)">${m.notes}</small>` : ""}</div>
+                <div style="display:flex;flex-direction:column;gap:4px;text-align:left;"><strong>${m.name}</strong>${m.notes ? `<small style="color:var(--text2)">${m.notes}</small>` : ""}</div>
             </div></td>
             <td>${m.patient_name || patientName || "—"}</td>
             <td><span class="badge badge-info">${m.dosage}</span></td>
@@ -230,11 +267,19 @@ function renderMeds(meds) {
             <td>
                 <div style="display:flex;gap:6px;">
                     <button class="btn btn-ghost btn-sm" onclick="updateStock(${m.medicine_id}, ${m.stock})">📦 Stock</button>
-                    <button class="btn btn-danger btn-sm" onclick="deleteMed(${m.medicine_id}, '${m.name}')">🗑</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteMed(${m.medicine_id}, '${m.name}', this)">🗑</button>
                 </div>
             </td>
         </tr>
     `).join("");
+    
+    // Reset table scroll to show first columns - use multiple methods to ensure it works
+    const tableWrap = document.querySelector('.table-wrap');
+    if (tableWrap) {
+        tableWrap.scrollLeft = 0;
+        setTimeout(() => { tableWrap.scrollLeft = 0; }, 10);
+        setTimeout(() => { tableWrap.scrollLeft = 0; }, 50);
+    }
 }
 
 function formatTime(t) {
@@ -259,25 +304,63 @@ async function updateStock(id, current) {
             body: JSON.stringify({ stock: parseInt(val) }),
     credentials: 'include'
         });
-        if (!res.ok) { console.error("Stock update auth failed"); showToast("Please login again", "error"); return; }
+        if (!res.ok) { 
+            console.error("Stock update failed", res.status);
+            showToast("Failed to update stock. Please try again.", "error"); 
+            return; 
+        }
         const d = await res.json();
-        if (d.status === "success") { showToast("Stock updated ✅", "success"); loadMedicines(); }
-        else showToast(d.message || "Error", "error");
-    } catch (e) { showToast("Server error", "error"); }
+        if (d.status === "success") { 
+            showToast("Stock updated ✅", "success"); 
+            loadMedicines(); 
+        } else {
+            showToast(d.message || "Failed to update stock", "error");
+        }
+    } catch (e) { 
+        console.error("Stock update error:", e);
+        showToast("Network error. Please check your connection.", "error"); 
+    }
 }
 
-async function deleteMed(id, name) {
-    if (!confirm(`Remove "${name}"?`)) return;
+async function deleteMed(id, name, btn) {
+    if (!confirmDelete("medicine", name)) return;
     try {
+        if (btn) setButtonLoading(btn, '🗑 Deleting...');
         const res = await fetch(`${API}/medicines/${id}`, {
             method: "DELETE",
             credentials: 'include'
          });
-        if (!res.ok) { console.error("Medicine delete auth failed"); showToast("Please login again", "error"); return; }
+        if (!res.ok) { 
+            console.error("Medicine delete failed", res.status);
+            showToast("Failed to delete medicine. Please try again.", "error"); 
+            if (btn) unsetButtonLoading(btn, '🗑');
+            return; 
+        }
         const d = await res.json();
-        if (d.status === "success") { showToast(`"${name}" removed`, "success"); loadMedicines(); }
-        else showToast(d.message || "Error", "error");
-    } catch (e) { showToast("Server error", "error"); }
+        if (d.status === "success") { 
+            showToast(`"${name}" removed`, "success"); 
+            loadMedicines(); 
+        } else {
+            showToast(d.message || "Failed to delete medicine", "error");
+        }
+    } catch (e) { 
+        console.error("Delete error:", e);
+        showToast("Network error. Please check your connection.", "error"); 
+    }
+}
+
+function updatePatternUI() {
+    const frequency = document.getElementById("frequencySelect").value;
+    const customUI = document.getElementById("customPatternUI");
+    
+    // Show custom UI only for "Custom schedule"
+    if (frequency === "Custom schedule") {
+        customUI.style.display = "block";
+    } else {
+        customUI.style.display = "none";
+        // Clear checkbox selections when hiding
+        document.querySelectorAll("input[name='pattern_day']").forEach(checkbox => checkbox.checked = false);
+    }
 }
 
 document.getElementById("medForm").addEventListener("submit", async function(e) {
@@ -285,8 +368,28 @@ document.getElementById("medForm").addEventListener("submit", async function(e) 
     const btn = this.querySelector("[type=submit]");
     btn.textContent = "Saving..."; btn.disabled = true;
     try {
-        const res = await fetch(`${API}/medicines`, { method: "POST", body: new FormData(this), credentials: 'include' });
-        if (!res.ok) { console.error("Medicine add auth failed"); showToast("Please login again", "error"); btn.textContent = "Add Medicine"; btn.disabled = false; return; }
+        const formData = new FormData(this);
+        const frequency = formData.get("frequency");
+        
+        // Collect selected days for custom schedule
+        if (frequency === "Custom schedule") {
+            const selectedDays = Array.from(document.querySelectorAll("input[name='pattern_day']:checked"))
+                                     .map(cb => cb.value);
+            if (selectedDays.length === 0) {
+                showToast("Please select at least one day for custom schedule", "error");
+                btn.textContent = "Add Medicine"; btn.disabled = false;
+                return;
+            }
+            formData.set("pattern_days", selectedDays.join(","));
+        }
+        
+        const res = await fetch(`${API}/medicines`, { method: "POST", body: formData, credentials: 'include' });
+        if (!res.ok) { 
+            console.error("Medicine add failed", res.status);
+            showToast("Failed to add medicine. Please try again.", "error"); 
+            btn.textContent = "Add Medicine"; btn.disabled = false; 
+            return; 
+        }
         const d = await res.json();
         if (d.status === "success") {
             showToast("Medicine added! 💊", "success");
@@ -294,8 +397,13 @@ document.getElementById("medForm").addEventListener("submit", async function(e) 
             this.reset();
             document.getElementById("hiddenPatientId").value = patientId;
             loadMedicines();
-        } else showToast(d.message || "Error", "error");
-    } catch (e) { showToast("Server error", "error"); }
+        } else {
+            showToast(d.message || "Failed to add medicine", "error");
+        }
+    } catch (e) { 
+        console.error("Medicine add error:", e);
+        showToast("Network error. Please check your connection.", "error"); 
+    }
     finally { btn.textContent = "Add Medicine"; btn.disabled = false; }
 });
 

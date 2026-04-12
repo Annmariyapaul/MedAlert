@@ -17,5 +17,5 @@ function showToast(message, type = "info") {
     setTimeout(() => {
         toast.style.animation = "toastIn 0.25s ease reverse";
         setTimeout(() => toast.remove(), 250);
-    }, 3500);
+    }, 6000);
 }

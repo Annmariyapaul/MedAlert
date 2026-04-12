@@ -98,10 +98,12 @@
     </div>
 </div>
 
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
 <script src="js/sidebar.js"></script>
 <script src="js/toast.js"></script>
 <script>
-const API = "http://127.0.0.1:5000";
+const API = API_URL;
 let allPatients = [];
 
 async function loadPatients() {
@@ -128,19 +130,19 @@ function renderTable(patients) {
     tbody.innerHTML = patients.map(p => `
         <tr>
             <td><div style="display:flex;align-items:center;gap:10px;">
-                <div class="avatar">${p.name[0].toUpperCase()}</div>
-                <div><strong>${p.name}</strong><br><small style="color:var(--text2)">${p.phone || "—"}</small></div>
+                <div class="avatar">${sanitizeName(p.name)[0].toUpperCase()}</div>
+                <div><strong>${sanitizeName(p.name)}</strong><br><small style="color:var(--text2)">${escapeHtml(p.phone) || "—"}</small></div>
             </div></td>
-            <td>${p.age} / ${p.gender}</td>
-            <td><span class="badge badge-info">${p.blood_group || "—"}</span></td>
-            <td>${p.doctor || "—"}</td>
-            <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${p.diagnosis || ''}">${p.diagnosis || "—"}</td>
-            <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${p.allergies || ''}">${p.allergies || "None"}</td>
+            <td>${p.age} / ${escapeHtml(p.gender)}</td>
+            <td><span class="badge badge-info">${escapeHtml(p.blood_group) || "—"}</span></td>
+            <td>${escapeHtml(p.doctor) || "—"}</td>
+            <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(p.diagnosis || '')}">${escapeHtml(p.diagnosis) || "—"}</td>
+            <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(p.allergies || '')}">${escapeHtml(p.allergies) || "None"}</td>
             <td>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     <button class="btn btn-ghost btn-sm" onclick="viewPatient(${p.patient_id})">👁 View</button>
                     <a href="medicines.html?patient_id=${p.patient_id}&name=${encodeURIComponent(p.name)}&age=${p.age}" class="btn btn-primary btn-sm">View Medicines</a>
-                    <button class="btn btn-danger btn-sm" onclick="deletePatient(${p.patient_id}, '${p.name}')">🗑</button>
+                    <button class="btn btn-danger btn-sm" onclick="deletePatient(${p.patient_id}, '${p.name}', this)">🗑</button>
                 </div>
             </td>
         </tr>
@@ -176,13 +178,15 @@ function viewPatient(id) {
     openModal("modalViewPatient");
 }
 
-async function deletePatient(id, name) {
+async function deletePatient(id, name, btn) {
     if (!confirm(`Delete patient "${name}"? This will also remove all their medicines and reminders.`)) return;
     try {
+        if (btn) setButtonLoading(btn, '🗑 Deleting...');
         const res = await fetch(`${API}/patient/${id}`, { method: "DELETE" , credentials: 'include' });
         if (!res.ok) { 
             console.error("Patient delete auth failed"); 
             showToast("Please login again", "error"); 
+            if (btn) unsetButtonLoading(btn, '🗑');
             return; 
         }
         const d = await res.json();
@@ -207,6 +211,27 @@ document.getElementById("patientForm").addEventListener("submit", async function
     const btn = this.querySelector("[type=submit]");
     btn.textContent = "Saving..."; btn.disabled = true;
     try {
+        // Validate phone and blood group
+        const phone = this.querySelector('[name="phone"]').value;
+        const bloodGroup = this.querySelector('[name="bloodGroup"]').value;
+        const age = this.querySelector('[name="age"]').value;
+        
+        if (phone && !isValidPhone(phone)) {
+            showToast("Please enter a valid 10-digit phone number", "error");
+            btn.textContent = "Save Patient"; btn.disabled = false;
+            return;
+        }
+        if (bloodGroup && !isValidBloodGroup(bloodGroup)) {
+            showToast("Please select a valid blood group", "error");
+            btn.textContent = "Save Patient"; btn.disabled = false;
+            return;
+        }
+        if (!isValidAge(age)) {
+            showToast("Please enter a valid age (1-150)", "error");
+            btn.textContent = "Save Patient"; btn.disabled = false;
+            return;
+        }
+        
         const res = await fetch(`${API}/patient`, { method: "POST", body: new FormData(this), credentials: 'include' });
         if (!res.ok) { console.error("Patient add auth failed"); showToast("Please login again", "error"); btn.textContent = "Save Patient"; btn.disabled = false; return; }
         const d = await res.json();

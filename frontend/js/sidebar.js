@@ -1,5 +1,7 @@
 // sidebar.js — inject sidebar HTML into any page
-// Usage: <div id="sidebar-root"></div>  +  <script src="js/sidebar.js"></script>
+// Usage: <div id="sidebar-root"></div>  
+//        <script src="js/config.js"></script> (before sidebar.js)
+//        <script src="js/sidebar.js"></script>
 
 // Logout handler
 async function logout() {
@@ -7,7 +9,7 @@ async function logout() {
         // Clear session-specific flags
         sessionStorage.removeItem('lowStockShown');
         
-        await fetch("http://127.0.0.1:5000/logout", {
+        await fetch(`${API_URL}/logout`, {
             method: "POST",
             credentials: 'include'  // ✓ Send HTTP-only cookies with request
         });

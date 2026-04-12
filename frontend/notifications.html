@@ -15,6 +15,7 @@
         <header class="topbar">
             <h2>Notifications</h2>
             <div class="top-actions">
+                <button class="btn btn-ghost" id="soundToggleBtn" title="Toggle sound notifications" onclick="toggleSound()" style="font-size: 18px;">🔔</button>
                 <button class="btn btn-ghost" onclick="markAllRead()">Mark All Read</button>
             </div>
         </header>
@@ -25,18 +26,41 @@
     </main>
 </div>
 
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
 <script src="js/sidebar.js"></script>
 <script src="js/toast.js"></script>
+<script src="js/sound.js"></script>
 <script>
-const API = "http://127.0.0.1:5000";
+const API = API_URL;
 let allNotifs = [];
+
+// ── Sound Toggle ──
+function toggleSound() {
+    const isMuted = soundManager.toggleMute();
+    updateSoundButtonIcon();
+    const msg = isMuted ? "Sound notifications disabled 🔇" : "Sound notifications enabled 🔔";
+    showToast(msg, "info");
+    if (!isMuted) soundManager.playSuccess();
+}
+
+function updateSoundButtonIcon() {
+    const btn = document.getElementById("soundToggleBtn");
+    const isMuted = !soundManager.isSoundEnabled();
+    btn.textContent = isMuted ? "🔇" : "🔔";
+    btn.style.opacity = isMuted ? "0.5" : "1";
+}
 
 async function loadNotifications() {
     try {
         const res = await fetch(`${API}/notifications`, {
     credentials: 'include'
 })
-        if (!res.ok) { console.error("Notifications auth failed"); throw new Error("Auth failed"); }
+        if (!res.ok) { 
+            console.error("Notifications failed", res.status);
+            showToast("Failed to load notifications. Showing cached data.", "warning");
+            throw new Error("Auth failed"); 
+        }
         const d = await res.json();
         allNotifs = d.notifications || [];
         renderNotifs(allNotifs);
@@ -87,6 +111,7 @@ function markAllRead() {
 }
 
 loadNotifications();
+updateSoundButtonIcon();
 </script>
 </body>
 </html>

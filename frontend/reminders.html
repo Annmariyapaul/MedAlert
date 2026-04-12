@@ -49,11 +49,13 @@
     </main>
 </div>
 
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
 <script src="js/sidebar.js"></script>
 <script src="js/toast.js"></script>
 <script src="js/sound.js"></script>
 <script>
-const API = "http://127.0.0.1:5000";
+const API = API_URL;
 let allReminders = [];
 
 document.getElementById("todayDate").textContent = new Date().toLocaleDateString("en-IN", {
@@ -81,14 +83,30 @@ async function loadReminders() {
         const res = await fetch(`${API}/reminders/today`, {
     credentials: 'include'
 })
-        if (!res.ok) { console.error("Reminders auth failed"); document.getElementById("timelineGrid").innerHTML = `<div class="empty-state"><div class="empty-icon">⏰</div><p>Unable to load reminders. Please login again.</p></div>`; return; }
+        if (!res.ok) { 
+            console.error("Reminders auth failed", res.status);
+            showToast("Failed to load reminders. Please login again.", "error");
+            document.getElementById("timelineGrid").innerHTML = `<div class="empty-state"><div class="empty-icon">⏰</div><p>Unable to load reminders. Please login again.</p></div>`; 
+            return; 
+        }
         const d = await res.json();
         allReminders = d.reminders || [];
+        
+        // Check for due reminders and show notifications (if manager is initialized)
+        try {
+            if (typeof reminderNotificationManager !== 'undefined' && reminderNotificationManager) {
+                reminderNotificationManager.checkAndNotify(d.reminders);
+            }
+        } catch (notifyErr) {
+            console.warn("Notification manager error (non-blocking):", notifyErr);
+        }
         
         updateProgress();
         renderTimeline(allReminders);
     } catch (e) {
-        document.getElementById("timelineGrid").innerHTML = `<div class="empty-state"><div class="empty-icon">⏰</div><p>Could not load reminders. Is the server running?</p></div>`;
+        console.error("Reminders load error:", e);
+        showToast("Could not load reminders. Please check your connection.", "error");
+        document.getElementById("timelineGrid").innerHTML = `<div class="empty-state"><div class="empty-icon">⏰</div><p>Could not load reminders. Please check your connection.</p></div>`;
     }
 }
 
@@ -114,16 +132,16 @@ function renderTimeline(reminders) {
     const sorted = [...reminders].sort((a,b) => a.time.localeCompare(b.time));
     grid.innerHTML = sorted.map(r => `
         <div class="reminder-card ${r.is_taken ? 'taken' : 'pending'}" id="rc-${r.reminder_id}">
-            <div class="rc-time">${formatTime(r.time)}</div>
+            <div class="rc-time">${to12HourFormat(r.time)}</div>
             <div class="rc-body">
-                <div class="rc-med">${r.medicine_name}</div>
-                <div class="rc-patient">${r.patient_name}</div>
+                <div class="rc-med">${sanitizeName(r.medicine_name)}</div>
+                <div class="rc-patient">${sanitizeName(r.patient_name)}</div>
                 <div class="rc-dosage">📌 ${r.dosage} · ${r.frequency || ""}</div>
             </div>
             <div class="rc-action">
                 ${r.is_taken
                     ? `<span class="badge badge-success">✓ Taken</span>`
-                    : `<button class="btn btn-success btn-sm" onclick="markTaken(${r.reminder_id})">Mark as Taken</button>`
+                    : `<button class="btn btn-success btn-sm" onclick="markTaken(${r.reminder_id}, this)">Mark as Taken</button>`
                 }
             </div>
         </div>
@@ -136,24 +154,30 @@ function filterReminders(filter) {
     else if (filter === "pending") renderTimeline(allReminders.filter(r => !r.is_taken));
 }
 
-async function markTaken(id) {
+async function markTaken(id, btn) {
     try {
+        if (btn) setButtonLoading(btn, 'Marking...');
         const res = await fetch(`${API}/reminders/${id}/taken`, { method: "POST", credentials: 'include' });
-        if (!res.ok) { console.error("Reminder update auth failed"); showToast("Please login again", "error"); return; }
+        if (!res.ok) { 
+            console.error("Reminder update failed", res.status);
+            showToast("Failed to update reminder. Please try again.", "error"); 
+            if (btn) unsetButtonLoading(btn, 'Mark as Taken');
+            return; 
+        }
         const d = await res.json();
         if (d.status === "success") {
             soundManager.playSuccess();
             showToast("Dose marked as taken ✅", "success");
             loadReminders();
-        } else showToast(d.message || "Error", "error");
-    } catch (e) { showToast("Server error", "error"); }
+        } else showToast(d.message || "Failed to mark dose", "error");
+    } catch (e) { 
+        console.error("Mark taken error:", e);
+        showToast("Network error. Please check your connection.", "error"); 
+    }
 }
 
 function formatTime(t) {
-    if (!t) return "—";
-    const [h, m] = t.split(":");
-    const hr = parseInt(h);
-    return `${hr > 12 ? hr - 12 : hr || 12}:${m} ${hr >= 12 ? "PM" : "AM"}`;
+    return to12HourFormat(t);
 }
 
 // ── Real-time Reminder System ──
