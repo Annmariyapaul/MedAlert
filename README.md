@@ -40,6 +40,30 @@ A comprehensive web-based application for managing medications, tracking adheren
 - Patient and medicine listing pages
 - Real-time notification system
 
+
+##  Screenshots
+
+###  Login Page
+![Login](medalert_login.png)
+
+###  User Dashboard
+![Dashboard](user_dashboard.png)
+
+###  My Medicines
+![Medicines](my_medicines_page.png)
+
+###  Reminders
+![Reminders](reminders.png)
+
+###  Notifications
+![Notifications](notifications.png)
+
+###  Low Stock Alerts
+![Low Stock](low_stock_alerts.png)
+
+###  All Medicines
+![All Medicines](all_medicines.png)
+
 ## Technology Stack
 
 ### Backend
